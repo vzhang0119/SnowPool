@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { format } from "date-fns";
 import { useQueryClient } from "@tanstack/react-query";
-import { Search, CalendarIcon, MapPin, Users, Ticket, User, XCircle, Bell, BellOff, BellRing } from "lucide-react";
+import { Search, CalendarIcon, MapPin, Users, Ticket, User, XCircle, Bell, BellOff, BellRing, Star } from "lucide-react";
 import { useLookupBookings, getLookupBookingsQueryKey, useCancelBooking } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
 import { useRideNotifications } from "@/hooks/use-ride-notifications";
+import { ReviewDialog } from "@/components/review-dialog";
 
 export default function MyBookings() {
   const [inputValue, setInputValue] = useState("");
@@ -35,6 +36,8 @@ export default function MyBookings() {
   );
 
   const { permission, requestPermission } = useRideNotifications(bookings);
+  
+  const [selectedBookingForReview, setSelectedBookingForReview] = useState<any>(null);
 
   const cancelBooking = useCancelBooking({
     mutation: {
@@ -313,21 +316,33 @@ export default function MyBookings() {
                 </CardContent>
 
                 {booking.status !== "cancelled" && (
-                  <CardFooter className="p-4 pt-0 border-t bg-muted/10 mt-auto">
-                    <Button
-                      variant="outline"
-                      className="w-full text-destructive hover:bg-destructive hover:text-destructive-foreground border-destructive/20"
-                      onClick={() => {
-                        if (confirm("Are you sure you want to cancel this booking?")) {
-                          cancelBooking.mutate({ bookingId: booking.id });
-                        }
-                      }}
-                      disabled={cancelBooking.isPending}
-                      data-testid={`cancel-booking-${booking.id}`}
-                    >
-                      {cancelBooking.isPending ? "Cancelling..." : "Cancel Booking"}
-                      <XCircle className="w-4 h-4 ml-2" />
-                    </Button>
+                  <CardFooter className="p-4 pt-0 border-t bg-muted/10 mt-auto flex flex-col gap-2">
+                    {booking.ride.status === "completed" ? (
+                      <Button
+                        variant="outline"
+                        className="w-full text-accent hover:text-accent hover:bg-accent/10 border-accent/20"
+                        onClick={() => setSelectedBookingForReview(booking)}
+                        data-testid={`review-booking-${booking.id}`}
+                      >
+                        <Star className="w-4 h-4 mr-2" />
+                        Leave a Review
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        className="w-full text-destructive hover:bg-destructive hover:text-destructive-foreground border-destructive/20"
+                        onClick={() => {
+                          if (confirm("Are you sure you want to cancel this booking?")) {
+                            cancelBooking.mutate({ bookingId: booking.id });
+                          }
+                        }}
+                        disabled={cancelBooking.isPending}
+                        data-testid={`cancel-booking-${booking.id}`}
+                      >
+                        {cancelBooking.isPending ? "Cancelling..." : "Cancel Booking"}
+                        <XCircle className="w-4 h-4 ml-2" />
+                      </Button>
+                    )}
                   </CardFooter>
                 )}
               </Card>
@@ -335,6 +350,19 @@ export default function MyBookings() {
           </div>
         ) : null}
       </section>
+
+      {selectedBookingForReview && (
+        <ReviewDialog
+          rideId={selectedBookingForReview.rideId}
+          bookingId={selectedBookingForReview.id}
+          passengerContact={selectedBookingForReview.passengerContact}
+          destination={selectedBookingForReview.ride.destination}
+          open={!!selectedBookingForReview}
+          onOpenChange={(open) => {
+            if (!open) setSelectedBookingForReview(null);
+          }}
+        />
+      )}
     </PageWrapper>
   );
 }

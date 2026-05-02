@@ -319,6 +319,60 @@ paths:
         "204":
           description: Cancelled
 
+  /rides/{rideId}/reviews:
+    get:
+      operationId: listRideReviews
+      tags: [rides]
+      summary: Get reviews and rating summary for a ride
+      parameters:
+        - name: rideId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Reviews with rating summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RideReviewsResponse"
+    post:
+      operationId: createReview
+      tags: [rides]
+      summary: Submit a star rating and review for a completed ride
+      parameters:
+        - name: rideId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewBody"
+      responses:
+        "201":
+          description: Created review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+        "400":
+          description: Invalid request or ride not completed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Passenger has already reviewed this ride
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /intersections:
     get:
       operationId: listIntersections
@@ -567,6 +621,70 @@ components:
           enum: [in_progress, completed]
       required:
         - status
+
+    Review:
+      type: object
+      properties:
+        id:
+          type: integer
+        rideId:
+          type: integer
+        bookingId:
+          type: integer
+        passengerName:
+          type: string
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        reviewText:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - rideId
+        - bookingId
+        - passengerName
+        - rating
+        - createdAt
+
+    CreateReviewBody:
+      type: object
+      properties:
+        bookingId:
+          type: integer
+        passengerContact:
+          type: string
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        reviewText:
+          type: string
+          nullable: true
+      required:
+        - bookingId
+        - passengerContact
+        - rating
+
+    RideReviewsResponse:
+      type: object
+      properties:
+        averageRating:
+          type: number
+          nullable: true
+        totalReviews:
+          type: integer
+        reviews:
+          type: array
+          items:
+            $ref: "#/components/schemas/Review"
+      required:
+        - averageRating
+        - totalReviews
+        - reviews
 
     RidesSummary:
       type: object

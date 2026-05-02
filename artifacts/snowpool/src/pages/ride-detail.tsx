@@ -4,13 +4,14 @@ import { format } from "date-fns";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { MapPin, Users, Calendar, ArrowLeft, Info, CheckCircle2 } from "lucide-react";
+import { MapPin, Users, Calendar, ArrowLeft, Info, CheckCircle2, Star } from "lucide-react";
 import { 
   useGetRide, 
   getGetRideQueryKey, 
   useListIntersections, 
   useCreateBooking,
-  getListRidesQueryKey
+  getListRidesQueryKey,
+  useListRideReviews
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -35,6 +36,89 @@ const createBookingSchema = z.object({
 });
 
 type CreateBookingFormValues = z.infer<typeof createBookingSchema>;
+
+function RideReviews({ rideId, isCompleted }: { rideId: number, isCompleted: boolean }) {
+  const { data, isLoading } = useListRideReviews(rideId, {
+    query: { enabled: !!rideId }
+  });
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-8 w-1/3" />
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-24 w-full" />
+      </div>
+    );
+  }
+
+  const reviews = data?.reviews || [];
+  const averageRating = data?.averageRating;
+  const totalReviews = data?.totalReviews || 0;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <h3 className="text-2xl font-bold">Reviews</h3>
+          {totalReviews > 0 && (
+            <div className="flex items-center gap-2 bg-muted/50 px-3 py-1 rounded-full">
+              <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" />
+              <span className="font-bold text-lg">{averageRating?.toFixed(1)}</span>
+              <span className="text-muted-foreground">({totalReviews})</span>
+            </div>
+          )}
+        </div>
+        {isCompleted && (
+          <Link href="/my-bookings">
+            <Button variant="outline">Leave a Review</Button>
+          </Link>
+        )}
+      </div>
+
+      {reviews.length === 0 ? (
+        <div className="bg-muted/30 border border-dashed rounded-xl p-8 text-center">
+          <p className="text-muted-foreground">No reviews yet. Be the first!</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {reviews.map((review) => {
+            const nameParts = review.passengerName.split(" ");
+            const firstName = nameParts[0];
+            const lastInitial = nameParts.length > 1 ? nameParts[nameParts.length - 1][0] + "." : "";
+            const displayName = `${firstName} ${lastInitial}`.trim();
+
+            return (
+              <Card key={review.id} className="bg-card shadow-sm border-primary/10">
+                <CardContent className="p-5 space-y-3">
+                  <div className="flex justify-between items-start">
+                    <div className="font-semibold">{displayName}</div>
+                    <div className="flex text-muted-foreground">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star
+                          key={star}
+                          className={`w-4 h-4 ${
+                            star <= review.rating ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/30"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {format(new Date(review.createdAt), "MMM d, yyyy")}
+                  </div>
+                  {review.reviewText && (
+                    <p className="text-foreground/90 mt-2">{review.reviewText}</p>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function RideDetail() {
   const { rideId } = useParams();
@@ -192,6 +276,10 @@ export default function RideDetail() {
                 </div>
               </div>
             )}
+
+            <Separator className="my-8" />
+            
+            <RideReviews rideId={id} isCompleted={ride.status === 'completed'} />
           </div>
 
           {/* Booking Sidebar */}

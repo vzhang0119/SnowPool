@@ -148,6 +148,37 @@ export interface UpdateTripStatusBody {
   status: UpdateTripStatusBodyStatus;
 }
 
+export interface Review {
+  id: number;
+  rideId: number;
+  bookingId: number;
+  passengerName: string;
+  /**
+   * @minimum 1
+   * @maximum 5
+   */
+  rating: number;
+  reviewText?: string | null;
+  createdAt: string;
+}
+
+export interface CreateReviewBody {
+  bookingId: number;
+  passengerContact: string;
+  /**
+   * @minimum 1
+   * @maximum 5
+   */
+  rating: number;
+  reviewText?: string | null;
+}
+
+export interface RideReviewsResponse {
+  averageRating: number | null;
+  totalReviews: number;
+  reviews: Review[];
+}
+
 export interface RidesSummary {
   totalRides: number;
   openRides: number;

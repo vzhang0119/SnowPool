@@ -311,6 +311,50 @@ export const CancelBookingParams = zod.object({
 });
 
 /**
+ * @summary Get reviews and rating summary for a ride
+ */
+export const ListRideReviewsParams = zod.object({
+  rideId: zod.coerce.number(),
+});
+
+export const listRideReviewsResponseReviewsItemRatingMax = 5;
+
+export const ListRideReviewsResponse = zod.object({
+  averageRating: zod.number().nullable(),
+  totalReviews: zod.number(),
+  reviews: zod.array(
+    zod.object({
+      id: zod.number(),
+      rideId: zod.number(),
+      bookingId: zod.number(),
+      passengerName: zod.string(),
+      rating: zod
+        .number()
+        .min(1)
+        .max(listRideReviewsResponseReviewsItemRatingMax),
+      reviewText: zod.string().nullish(),
+      createdAt: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Submit a star rating and review for a completed ride
+ */
+export const CreateReviewParams = zod.object({
+  rideId: zod.coerce.number(),
+});
+
+export const createReviewBodyRatingMax = 5;
+
+export const CreateReviewBody = zod.object({
+  bookingId: zod.number(),
+  passengerContact: zod.string(),
+  rating: zod.number().min(1).max(createReviewBodyRatingMax),
+  reviewText: zod.string().nullish(),
+});
+
+/**
  * @summary List major GTA pickup intersections
  */
 export const ListIntersectionsResponseItem = zod.object({

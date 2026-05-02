@@ -20,13 +20,16 @@ import type {
   Booking,
   BookingWithRide,
   CreateBookingBody,
+  CreateReviewBody,
   CreateRideBody,
   ErrorResponse,
   HealthStatus,
   Intersection,
   ListRidesParams,
   LookupBookingsParams,
+  Review,
   Ride,
+  RideReviewsResponse,
   RideWithBookings,
   RidesSummary,
   UpdateBookingBody,
@@ -1147,6 +1150,180 @@ export const useCancelBooking = <
   TContext
 > => {
   return useMutation(getCancelBookingMutationOptions(options));
+};
+
+/**
+ * @summary Get reviews and rating summary for a ride
+ */
+export const getListRideReviewsUrl = (rideId: number) => {
+  return `/api/rides/${rideId}/reviews`;
+};
+
+export const listRideReviews = async (
+  rideId: number,
+  options?: RequestInit,
+): Promise<RideReviewsResponse> => {
+  return customFetch<RideReviewsResponse>(getListRideReviewsUrl(rideId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListRideReviewsQueryKey = (rideId: number) => {
+  return [`/api/rides/${rideId}/reviews`] as const;
+};
+
+export const getListRideReviewsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listRideReviews>>,
+  TError = ErrorType<unknown>,
+>(
+  rideId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listRideReviews>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListRideReviewsQueryKey(rideId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listRideReviews>>> = ({
+    signal,
+  }) => listRideReviews(rideId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!rideId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listRideReviews>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListRideReviewsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listRideReviews>>
+>;
+export type ListRideReviewsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get reviews and rating summary for a ride
+ */
+
+export function useListRideReviews<
+  TData = Awaited<ReturnType<typeof listRideReviews>>,
+  TError = ErrorType<unknown>,
+>(
+  rideId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listRideReviews>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListRideReviewsQueryOptions(rideId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Submit a star rating and review for a completed ride
+ */
+export const getCreateReviewUrl = (rideId: number) => {
+  return `/api/rides/${rideId}/reviews`;
+};
+
+export const createReview = async (
+  rideId: number,
+  createReviewBody: CreateReviewBody,
+  options?: RequestInit,
+): Promise<Review> => {
+  return customFetch<Review>(getCreateReviewUrl(rideId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createReviewBody),
+  });
+};
+
+export const getCreateReviewMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createReview>>,
+    TError,
+    { rideId: number; data: BodyType<CreateReviewBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createReview>>,
+  TError,
+  { rideId: number; data: BodyType<CreateReviewBody> },
+  TContext
+> => {
+  const mutationKey = ["createReview"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createReview>>,
+    { rideId: number; data: BodyType<CreateReviewBody> }
+  > = (props) => {
+    const { rideId, data } = props ?? {};
+
+    return createReview(rideId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateReviewMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createReview>>
+>;
+export type CreateReviewMutationBody = BodyType<CreateReviewBody>;
+export type CreateReviewMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Submit a star rating and review for a completed ride
+ */
+export const useCreateReview = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createReview>>,
+    TError,
+    { rideId: number; data: BodyType<CreateReviewBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createReview>>,
+  TError,
+  { rideId: number; data: BodyType<CreateReviewBody> },
+  TContext
+> => {
+  return useMutation(getCreateReviewMutationOptions(options));
 };
 
 /**
