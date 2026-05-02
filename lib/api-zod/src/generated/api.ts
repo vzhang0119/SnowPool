@@ -232,6 +232,55 @@ export const CreateBookingBody = zod.object({
 });
 
 /**
+ * @summary Look up a passenger's bookings by contact info
+ */
+export const LookupBookingsQueryParams = zod.object({
+  contact: zod.coerce
+    .string()
+    .describe("Passenger contact info (phone or email)"),
+});
+
+export const LookupBookingsResponseItem = zod
+  .object({
+    id: zod.number(),
+    rideId: zod.number(),
+    passengerName: zod.string(),
+    passengerContact: zod.string(),
+    pickupIntersection: zod.string(),
+    seatsBooked: zod.number(),
+    status: zod.enum(["pending", "confirmed", "cancelled"]),
+    notes: zod.string().nullish(),
+    createdAt: zod.string(),
+  })
+  .and(
+    zod.object({
+      ride: zod.object({
+        id: zod.number(),
+        driverName: zod.string(),
+        driverContact: zod.string(),
+        vehicleDescription: zod.string(),
+        totalSeats: zod.number(),
+        availableSeats: zod.number(),
+        departureDate: zod.string(),
+        departureTime: zod.string(),
+        pickupIntersection: zod.string(),
+        destination: zod.string(),
+        pricePerPerson: zod.number(),
+        notes: zod.string().nullish(),
+        status: zod.enum([
+          "open",
+          "full",
+          "in_progress",
+          "completed",
+          "cancelled",
+        ]),
+        createdAt: zod.string(),
+      }),
+    }),
+  );
+export const LookupBookingsResponse = zod.array(LookupBookingsResponseItem);
+
+/**
  * @summary Update booking status (confirm/cancel)
  */
 export const UpdateBookingParams = zod.object({

@@ -16,6 +16,9 @@ export function Header() {
           <Link href="/">
             <Button variant="ghost" className="font-medium">Find a Ride</Button>
           </Link>
+          <Link href="/my-bookings">
+            <Button variant="ghost" className="font-medium">My Bookings</Button>
+          </Link>
           <Link href="/driver">
             <Button variant="ghost" className="font-medium">Driver Dashboard</Button>
           </Link>

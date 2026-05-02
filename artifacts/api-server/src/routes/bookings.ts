@@ -9,9 +9,60 @@ import {
   UpdateBookingParams,
   CancelBookingParams,
   ListRideBookingsParams,
+  LookupBookingsQueryParams,
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
+
+router.get("/bookings/lookup", async (req, res) => {
+  try {
+    const parsed = LookupBookingsQueryParams.safeParse(req.query);
+    if (!parsed.success || !parsed.data.contact) {
+      res.status(400).json({ error: "Missing or invalid contact param" });
+      return;
+    }
+    const contact = parsed.data.contact.trim().toLowerCase();
+
+    const rows = await db
+      .select()
+      .from(bookingsTable)
+      .innerJoin(ridesTable, eq(bookingsTable.rideId, ridesTable.id))
+      .where(sql`lower(${bookingsTable.passengerContact}) = ${contact}`);
+
+    const result = rows.map(({ bookings, rides }) => ({
+      id: bookings.id,
+      rideId: bookings.rideId,
+      passengerName: bookings.passengerName,
+      passengerContact: bookings.passengerContact,
+      pickupIntersection: bookings.pickupIntersection,
+      seatsBooked: bookings.seatsBooked,
+      status: bookings.status,
+      notes: bookings.notes ?? null,
+      createdAt: bookings.createdAt.toISOString(),
+      ride: {
+        id: rides.id,
+        driverName: rides.driverName,
+        driverContact: rides.driverContact,
+        vehicleDescription: rides.vehicleDescription,
+        totalSeats: rides.totalSeats,
+        availableSeats: rides.availableSeats,
+        departureDate: rides.departureDate,
+        departureTime: rides.departureTime,
+        pickupIntersection: rides.pickupIntersection,
+        destination: rides.destination,
+        pricePerPerson: Number(rides.pricePerPerson),
+        notes: rides.notes ?? null,
+        status: rides.status,
+        createdAt: rides.createdAt.toISOString(),
+      },
+    }));
+
+    res.json(result);
+  } catch (err) {
+    req.log.error({ err }, "Failed to look up bookings");
+    res.status(500).json({ error: "Failed to look up bookings" });
+  }
+});
 
 router.get("/rides/:rideId/bookings", async (req, res) => {
   try {

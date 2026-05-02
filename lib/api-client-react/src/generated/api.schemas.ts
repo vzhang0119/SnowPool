@@ -110,6 +110,10 @@ export interface UpdateRideBody {
   status?: UpdateRideBodyStatus;
 }
 
+export type BookingWithRide = Booking & {
+  ride: Ride;
+};
+
 export interface CreateBookingBody {
   passengerName: string;
   passengerContact: string;
@@ -177,3 +181,10 @@ export const ListRidesStatus = {
   completed: "completed",
   cancelled: "cancelled",
 } as const;
+
+export type LookupBookingsParams = {
+  /**
+   * Passenger contact info (phone or email)
+   */
+  contact: string;
+};

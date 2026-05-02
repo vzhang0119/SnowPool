@@ -18,12 +18,14 @@ import type {
 
 import type {
   Booking,
+  BookingWithRide,
   CreateBookingBody,
   CreateRideBody,
   ErrorResponse,
   HealthStatus,
   Intersection,
   ListRidesParams,
+  LookupBookingsParams,
   Ride,
   RideWithBookings,
   RidesSummary,
@@ -881,6 +883,100 @@ export const useCreateBooking = <
 > => {
   return useMutation(getCreateBookingMutationOptions(options));
 };
+
+/**
+ * @summary Look up a passenger's bookings by contact info
+ */
+export const getLookupBookingsUrl = (params: LookupBookingsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/bookings/lookup?${stringifiedParams}`
+    : `/api/bookings/lookup`;
+};
+
+export const lookupBookings = async (
+  params: LookupBookingsParams,
+  options?: RequestInit,
+): Promise<BookingWithRide[]> => {
+  return customFetch<BookingWithRide[]>(getLookupBookingsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getLookupBookingsQueryKey = (params?: LookupBookingsParams) => {
+  return [`/api/bookings/lookup`, ...(params ? [params] : [])] as const;
+};
+
+export const getLookupBookingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof lookupBookings>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: LookupBookingsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof lookupBookings>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getLookupBookingsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof lookupBookings>>> = ({
+    signal,
+  }) => lookupBookings(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof lookupBookings>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type LookupBookingsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof lookupBookings>>
+>;
+export type LookupBookingsQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Look up a passenger's bookings by contact info
+ */
+
+export function useLookupBookings<
+  TData = Awaited<ReturnType<typeof lookupBookings>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: LookupBookingsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof lookupBookings>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getLookupBookingsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Update booking status (confirm/cancel)
