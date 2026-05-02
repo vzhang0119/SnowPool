@@ -1,0 +1,14 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "W8UqVtP2JsdHgrJfoVwIM"
+uri = "file://artifacts/snowpool/src/assets/hero-bg.png"
+type = "image"
+title = "Hero carpool image"
+
+[[generated]]
+id = "-YA5PRLlOvAswF3_BpjKP"
+uri = "file://artifacts/snowpool/src/assets/driver-bg.png"
+type = "image"
+title = "Mountain driving view"

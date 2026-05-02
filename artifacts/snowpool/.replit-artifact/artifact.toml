@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "SnowPool - GTA Snowboard Carpool"
+version = "1.0.0"
+id = "artifacts/snowpool"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21417
+
+[services.development]
+run = "pnpm --filter @workspace/snowpool run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/snowpool", "run", "build" ]
+publicDir = "artifacts/snowpool/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21417"
+BASE_PATH = "/"

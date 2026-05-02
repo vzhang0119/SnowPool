@@ -3,13 +3,19 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: SnowPool - GTA Snowboard Carpool API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: rides
+    description: Carpool ride operations
+  - name: bookings
+    description: Booking operations
+  - name: intersections
+    description: GTA intersection pickup points
 paths:
   /healthz:
     get:
@@ -24,6 +30,245 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /rides:
+    get:
+      operationId: listRides
+      tags: [rides]
+      summary: List available rides
+      parameters:
+        - name: date
+          in: query
+          schema:
+            type: string
+          description: Filter by departure date (YYYY-MM-DD)
+        - name: intersection
+          in: query
+          schema:
+            type: string
+          description: Filter by pickup intersection
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [open, full, cancelled]
+          description: Filter by ride status
+      responses:
+        "200":
+          description: List of rides
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Ride"
+    post:
+      operationId: createRide
+      tags: [rides]
+      summary: Create a new ride (driver)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRideBody"
+      responses:
+        "201":
+          description: Created ride
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ride"
+
+  /rides/summary:
+    get:
+      operationId: getRidesSummary
+      tags: [rides]
+      summary: Get ride stats summary
+      responses:
+        "200":
+          description: Summary stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RidesSummary"
+
+  /rides/{rideId}:
+    get:
+      operationId: getRide
+      tags: [rides]
+      summary: Get ride details
+      parameters:
+        - name: rideId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Ride details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RideWithBookings"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateRide
+      tags: [rides]
+      summary: Update a ride (driver)
+      parameters:
+        - name: rideId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRideBody"
+      responses:
+        "200":
+          description: Updated ride
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ride"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteRide
+      tags: [rides]
+      summary: Cancel/delete a ride (driver)
+      parameters:
+        - name: rideId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /rides/{rideId}/bookings:
+    get:
+      operationId: listRideBookings
+      tags: [bookings]
+      summary: List bookings for a ride (driver view)
+      parameters:
+        - name: rideId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Booking"
+    post:
+      operationId: createBooking
+      tags: [bookings]
+      summary: Book seats on a ride (passenger)
+      parameters:
+        - name: rideId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBookingBody"
+      responses:
+        "201":
+          description: Created booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "400":
+          description: Bad request (e.g. no seats available)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /bookings/{bookingId}:
+    patch:
+      operationId: updateBooking
+      tags: [bookings]
+      summary: Update booking status (confirm/cancel)
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBookingBody"
+      responses:
+        "200":
+          description: Updated booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: cancelBooking
+      tags: [bookings]
+      summary: Cancel a booking (passenger)
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Cancelled
+
+  /intersections:
+    get:
+      operationId: listIntersections
+      tags: [intersections]
+      summary: List major GTA pickup intersections
+      responses:
+        "200":
+          description: List of intersections
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Intersection"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +279,227 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    Intersection:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        area:
+          type: string
+      required:
+        - id
+        - name
+        - area
+
+    Ride:
+      type: object
+      properties:
+        id:
+          type: integer
+        driverName:
+          type: string
+        driverContact:
+          type: string
+        vehicleDescription:
+          type: string
+        totalSeats:
+          type: integer
+        availableSeats:
+          type: integer
+        departureDate:
+          type: string
+        departureTime:
+          type: string
+        pickupIntersection:
+          type: string
+        destination:
+          type: string
+        pricePerPerson:
+          type: number
+        notes:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [open, full, cancelled]
+        createdAt:
+          type: string
+      required:
+        - id
+        - driverName
+        - driverContact
+        - vehicleDescription
+        - totalSeats
+        - availableSeats
+        - departureDate
+        - departureTime
+        - pickupIntersection
+        - destination
+        - pricePerPerson
+        - status
+        - createdAt
+
+    RideWithBookings:
+      allOf:
+        - $ref: "#/components/schemas/Ride"
+        - type: object
+          properties:
+            bookings:
+              type: array
+              items:
+                $ref: "#/components/schemas/Booking"
+          required:
+            - bookings
+
+    CreateRideBody:
+      type: object
+      properties:
+        driverName:
+          type: string
+        driverContact:
+          type: string
+        vehicleDescription:
+          type: string
+        totalSeats:
+          type: integer
+          minimum: 1
+          maximum: 8
+        departureDate:
+          type: string
+        departureTime:
+          type: string
+        pickupIntersection:
+          type: string
+        destination:
+          type: string
+        pricePerPerson:
+          type: number
+          minimum: 0
+        notes:
+          type: string
+          nullable: true
+      required:
+        - driverName
+        - driverContact
+        - vehicleDescription
+        - totalSeats
+        - departureDate
+        - departureTime
+        - pickupIntersection
+        - destination
+        - pricePerPerson
+
+    UpdateRideBody:
+      type: object
+      properties:
+        vehicleDescription:
+          type: string
+        totalSeats:
+          type: integer
+        departureDate:
+          type: string
+        departureTime:
+          type: string
+        pickupIntersection:
+          type: string
+        pricePerPerson:
+          type: number
+        notes:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [open, full, cancelled]
+
+    Booking:
+      type: object
+      properties:
+        id:
+          type: integer
+        rideId:
+          type: integer
+        passengerName:
+          type: string
+        passengerContact:
+          type: string
+        pickupIntersection:
+          type: string
+        seatsBooked:
+          type: integer
+        status:
+          type: string
+          enum: [pending, confirmed, cancelled]
+        notes:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - rideId
+        - passengerName
+        - passengerContact
+        - pickupIntersection
+        - seatsBooked
+        - status
+        - createdAt
+
+    CreateBookingBody:
+      type: object
+      properties:
+        passengerName:
+          type: string
+        passengerContact:
+          type: string
+        pickupIntersection:
+          type: string
+        seatsBooked:
+          type: integer
+          minimum: 1
+        notes:
+          type: string
+          nullable: true
+      required:
+        - passengerName
+        - passengerContact
+        - pickupIntersection
+        - seatsBooked
+
+    UpdateBookingBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, confirmed, cancelled]
+      required:
+        - status
+
+    RidesSummary:
+      type: object
+      properties:
+        totalRides:
+          type: integer
+        openRides:
+          type: integer
+        totalBookings:
+          type: integer
+        totalSeatsAvailable:
+          type: integer
+        upcomingRides:
+          type: integer
+      required:
+        - totalRides
+        - openRides
+        - totalBookings
+        - totalSeatsAvailable
+        - upcomingRides
