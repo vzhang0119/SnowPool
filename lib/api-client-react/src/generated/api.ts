@@ -29,6 +29,7 @@ import type {
   RidesSummary,
   UpdateBookingBody,
   UpdateRideBody,
+  UpdateTripStatusBody,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -617,6 +618,93 @@ export const useDeleteRide = <
   TContext
 > => {
   return useMutation(getDeleteRideMutationOptions(options));
+};
+
+/**
+ * @summary Update trip status (driver marks in_progress or completed)
+ */
+export const getUpdateTripStatusUrl = (rideId: number) => {
+  return `/api/rides/${rideId}/trip-status`;
+};
+
+export const updateTripStatus = async (
+  rideId: number,
+  updateTripStatusBody: UpdateTripStatusBody,
+  options?: RequestInit,
+): Promise<Ride> => {
+  return customFetch<Ride>(getUpdateTripStatusUrl(rideId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateTripStatusBody),
+  });
+};
+
+export const getUpdateTripStatusMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateTripStatus>>,
+    TError,
+    { rideId: number; data: BodyType<UpdateTripStatusBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateTripStatus>>,
+  TError,
+  { rideId: number; data: BodyType<UpdateTripStatusBody> },
+  TContext
+> => {
+  const mutationKey = ["updateTripStatus"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateTripStatus>>,
+    { rideId: number; data: BodyType<UpdateTripStatusBody> }
+  > = (props) => {
+    const { rideId, data } = props ?? {};
+
+    return updateTripStatus(rideId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateTripStatusMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateTripStatus>>
+>;
+export type UpdateTripStatusMutationBody = BodyType<UpdateTripStatusBody>;
+export type UpdateTripStatusMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Update trip status (driver marks in_progress or completed)
+ */
+export const useUpdateTripStatus = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateTripStatus>>,
+    TError,
+    { rideId: number; data: BodyType<UpdateTripStatusBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateTripStatus>>,
+  TError,
+  { rideId: number; data: BodyType<UpdateTripStatusBody> },
+  TContext
+> => {
+  return useMutation(getUpdateTripStatusMutationOptions(options));
 };
 
 /**

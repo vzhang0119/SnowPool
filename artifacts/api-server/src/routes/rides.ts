@@ -9,6 +9,8 @@ import {
   GetRideParams,
   UpdateRideParams,
   DeleteRideParams,
+  UpdateTripStatusParams,
+  UpdateTripStatusBody,
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
@@ -143,6 +145,46 @@ router.patch("/rides/:rideId", async (req, res) => {
   } catch (err) {
     req.log.error({ err }, "Failed to update ride");
     res.status(500).json({ error: "Failed to update ride" });
+  }
+});
+
+router.patch("/rides/:rideId/trip-status", async (req, res) => {
+  try {
+    const paramsParsed = UpdateTripStatusParams.safeParse(req.params);
+    const bodyParsed = UpdateTripStatusBody.safeParse(req.body);
+    if (!paramsParsed.success || !bodyParsed.success) {
+      res.status(400).json({ error: "Invalid request" });
+      return;
+    }
+    const { rideId } = paramsParsed.data;
+    const { status } = bodyParsed.data;
+
+    const [ride] = await db.select().from(ridesTable).where(eq(ridesTable.id, rideId));
+    if (!ride) {
+      res.status(404).json({ error: "Ride not found" });
+      return;
+    }
+
+    const validTransitions: Record<string, string[]> = {
+      open: ["in_progress"],
+      full: ["in_progress"],
+      in_progress: ["completed"],
+    };
+    const allowed = validTransitions[ride.status] ?? [];
+    if (!allowed.includes(status)) {
+      res.status(400).json({ error: `Cannot transition from '${ride.status}' to '${status}'` });
+      return;
+    }
+
+    const [updated] = await db.update(ridesTable)
+      .set({ status })
+      .where(eq(ridesTable.id, rideId))
+      .returning();
+
+    res.json(formatRide(updated));
+  } catch (err) {
+    req.log.error({ err }, "Failed to update trip status");
+    res.status(500).json({ error: "Failed to update trip status" });
   }
 });
 

@@ -24,6 +24,8 @@ export type RideStatus = (typeof RideStatus)[keyof typeof RideStatus];
 export const RideStatus = {
   open: "open",
   full: "full",
+  in_progress: "in_progress",
+  completed: "completed",
   cancelled: "cancelled",
 } as const;
 
@@ -92,6 +94,8 @@ export type UpdateRideBodyStatus =
 export const UpdateRideBodyStatus = {
   open: "open",
   full: "full",
+  in_progress: "in_progress",
+  completed: "completed",
   cancelled: "cancelled",
 } as const;
 
@@ -128,6 +132,18 @@ export interface UpdateBookingBody {
   status: UpdateBookingBodyStatus;
 }
 
+export type UpdateTripStatusBodyStatus =
+  (typeof UpdateTripStatusBodyStatus)[keyof typeof UpdateTripStatusBodyStatus];
+
+export const UpdateTripStatusBodyStatus = {
+  in_progress: "in_progress",
+  completed: "completed",
+} as const;
+
+export interface UpdateTripStatusBody {
+  status: UpdateTripStatusBodyStatus;
+}
+
 export interface RidesSummary {
   totalRides: number;
   openRides: number;
@@ -157,5 +173,7 @@ export type ListRidesStatus =
 export const ListRidesStatus = {
   open: "open",
   full: "full",
+  in_progress: "in_progress",
+  completed: "completed",
   cancelled: "cancelled",
 } as const;

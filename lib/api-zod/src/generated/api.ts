@@ -28,7 +28,7 @@ export const ListRidesQueryParams = zod.object({
     .optional()
     .describe("Filter by pickup intersection"),
   status: zod
-    .enum(["open", "full", "cancelled"])
+    .enum(["open", "full", "in_progress", "completed", "cancelled"])
     .optional()
     .describe("Filter by ride status"),
 });
@@ -46,7 +46,7 @@ export const ListRidesResponseItem = zod.object({
   destination: zod.string(),
   pricePerPerson: zod.number(),
   notes: zod.string().nullish(),
-  status: zod.enum(["open", "full", "cancelled"]),
+  status: zod.enum(["open", "full", "in_progress", "completed", "cancelled"]),
   createdAt: zod.string(),
 });
 export const ListRidesResponse = zod.array(ListRidesResponseItem);
@@ -103,7 +103,7 @@ export const GetRideResponse = zod
     destination: zod.string(),
     pricePerPerson: zod.number(),
     notes: zod.string().nullish(),
-    status: zod.enum(["open", "full", "cancelled"]),
+    status: zod.enum(["open", "full", "in_progress", "completed", "cancelled"]),
     createdAt: zod.string(),
   })
   .and(
@@ -139,7 +139,9 @@ export const UpdateRideBody = zod.object({
   pickupIntersection: zod.string().optional(),
   pricePerPerson: zod.number().optional(),
   notes: zod.string().nullish(),
-  status: zod.enum(["open", "full", "cancelled"]).optional(),
+  status: zod
+    .enum(["open", "full", "in_progress", "completed", "cancelled"])
+    .optional(),
 });
 
 export const UpdateRideResponse = zod.object({
@@ -155,7 +157,7 @@ export const UpdateRideResponse = zod.object({
   destination: zod.string(),
   pricePerPerson: zod.number(),
   notes: zod.string().nullish(),
-  status: zod.enum(["open", "full", "cancelled"]),
+  status: zod.enum(["open", "full", "in_progress", "completed", "cancelled"]),
   createdAt: zod.string(),
 });
 
@@ -164,6 +166,34 @@ export const UpdateRideResponse = zod.object({
  */
 export const DeleteRideParams = zod.object({
   rideId: zod.coerce.number(),
+});
+
+/**
+ * @summary Update trip status (driver marks in_progress or completed)
+ */
+export const UpdateTripStatusParams = zod.object({
+  rideId: zod.coerce.number(),
+});
+
+export const UpdateTripStatusBody = zod.object({
+  status: zod.enum(["in_progress", "completed"]),
+});
+
+export const UpdateTripStatusResponse = zod.object({
+  id: zod.number(),
+  driverName: zod.string(),
+  driverContact: zod.string(),
+  vehicleDescription: zod.string(),
+  totalSeats: zod.number(),
+  availableSeats: zod.number(),
+  departureDate: zod.string(),
+  departureTime: zod.string(),
+  pickupIntersection: zod.string(),
+  destination: zod.string(),
+  pricePerPerson: zod.number(),
+  notes: zod.string().nullish(),
+  status: zod.enum(["open", "full", "in_progress", "completed", "cancelled"]),
+  createdAt: zod.string(),
 });
 
 /**

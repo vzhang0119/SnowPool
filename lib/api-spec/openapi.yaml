@@ -51,7 +51,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [open, full, cancelled]
+            enum: [open, full, in_progress, completed, cancelled]
           description: Filter by ride status
       responses:
         "200":
@@ -159,6 +159,43 @@ paths:
       responses:
         "204":
           description: Deleted
+
+  /rides/{rideId}/trip-status:
+    patch:
+      operationId: updateTripStatus
+      tags: [rides]
+      summary: Update trip status (driver marks in_progress or completed)
+      parameters:
+        - name: rideId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTripStatusBody"
+      responses:
+        "200":
+          description: Updated ride
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ride"
+        "400":
+          description: Invalid transition
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /rides/{rideId}/bookings:
     get:
@@ -331,7 +368,7 @@ components:
           nullable: true
         status:
           type: string
-          enum: [open, full, cancelled]
+          enum: [open, full, in_progress, completed, cancelled]
         createdAt:
           type: string
       required:
@@ -419,7 +456,7 @@ components:
           nullable: true
         status:
           type: string
-          enum: [open, full, cancelled]
+          enum: [open, full, in_progress, completed, cancelled]
 
     Booking:
       type: object
@@ -481,6 +518,15 @@ components:
         status:
           type: string
           enum: [pending, confirmed, cancelled]
+      required:
+        - status
+
+    UpdateTripStatusBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [in_progress, completed]
       required:
         - status
 

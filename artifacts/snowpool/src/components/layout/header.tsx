@@ -17,7 +17,10 @@ export function Header() {
             <Button variant="ghost" className="font-medium">Find a Ride</Button>
           </Link>
           <Link href="/driver">
-            <Button className="font-medium">Driver Dashboard</Button>
+            <Button variant="ghost" className="font-medium">Driver Dashboard</Button>
+          </Link>
+          <Link href="/trips">
+            <Button className="font-medium">Trip Tracker</Button>
           </Link>
         </nav>
       </div>

@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import Home from "@/pages/home";
 import DriverDashboard from "@/pages/driver";
 import RideDetail from "@/pages/ride-detail";
+import TripTracker from "@/pages/trips";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -21,6 +22,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/driver" component={DriverDashboard} />
+      <Route path="/trips" component={TripTracker} />
       <Route path="/rides/:rideId" component={RideDetail} />
       <Route component={NotFound} />
     </Switch>
