@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { format } from "date-fns";
 import { useQueryClient } from "@tanstack/react-query";
-import { Search, CalendarIcon, MapPin, Users, Ticket, User, Snowflake, AlertCircle, XCircle } from "lucide-react";
+import { Search, CalendarIcon, MapPin, Users, Ticket, User, XCircle, Bell, BellOff, BellRing } from "lucide-react";
 import { useLookupBookings, getLookupBookingsQueryKey, useCancelBooking } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,39 +13,37 @@ import { PageWrapper } from "@/components/layout/page-wrapper";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AlertCircle } from "lucide-react";
+import { useRideNotifications } from "@/hooks/use-ride-notifications";
 
 export default function MyBookings() {
   const [inputValue, setInputValue] = useState("");
   const [searchContact, setSearchContact] = useState("");
-  
+
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const { data: bookings, isLoading, isError, error } = useLookupBookings(
+  const { data: bookings, isLoading, isError } = useLookupBookings(
     { contact: searchContact },
-    { 
-      query: { 
+    {
+      query: {
         enabled: !!searchContact,
-        queryKey: getLookupBookingsQueryKey({ contact: searchContact })
-      } 
+        queryKey: getLookupBookingsQueryKey({ contact: searchContact }),
+        refetchInterval: 30000,
+      }
     }
   );
+
+  const { permission, requestPermission } = useRideNotifications(bookings);
 
   const cancelBooking = useCancelBooking({
     mutation: {
       onSuccess: () => {
-        toast({
-          title: "Booking Cancelled",
-          description: "Your booking has been successfully cancelled.",
-        });
+        toast({ title: "Booking Cancelled", description: "Your booking has been successfully cancelled." });
         queryClient.invalidateQueries({ queryKey: getLookupBookingsQueryKey({ contact: searchContact }) });
       },
-      onError: (err: any) => {
-        toast({
-          title: "Failed to cancel",
-          description: err?.message || "An unexpected error occurred.",
-          variant: "destructive",
-        });
+      onError: () => {
+        toast({ title: "Failed to cancel", description: "An unexpected error occurred.", variant: "destructive" });
       }
     }
   });
@@ -54,6 +52,21 @@ export default function MyBookings() {
     e.preventDefault();
     if (!inputValue.trim()) return;
     setSearchContact(inputValue.trim());
+  };
+
+  const handleEnableNotifications = async () => {
+    if (typeof Notification === "undefined") {
+      toast({ title: "Not supported", description: "Your browser does not support notifications.", variant: "destructive" });
+      return;
+    }
+    if (permission === "denied") {
+      toast({ title: "Notifications blocked", description: "Please allow notifications in your browser settings.", variant: "destructive" });
+      return;
+    }
+    const result = await requestPermission();
+    if (result === "granted") {
+      toast({ title: "Notifications enabled", description: "You'll be alerted when your ride status changes." });
+    }
   };
 
   const getBookingStatusBadge = (status: string) => {
@@ -91,21 +104,47 @@ export default function MyBookings() {
     }
   };
 
-  // Sort bookings: upcoming first, completed/cancelled last
+  const notificationButtonProps = () => {
+    if (typeof Notification === "undefined") return null;
+    if (permission === "granted") {
+      return {
+        icon: <BellRing className="w-4 h-4" />,
+        label: "Notifications On",
+        variant: "outline" as const,
+        className: "text-green-700 border-green-500/30 bg-green-500/5 hover:bg-green-500/10",
+        disabled: true,
+      };
+    }
+    if (permission === "denied") {
+      return {
+        icon: <BellOff className="w-4 h-4" />,
+        label: "Notifications Blocked",
+        variant: "outline" as const,
+        className: "text-muted-foreground",
+        disabled: false,
+      };
+    }
+    return {
+      icon: <Bell className="w-4 h-4" />,
+      label: "Enable Notifications",
+      variant: "outline" as const,
+      className: "text-primary border-primary/30 hover:bg-primary/5",
+      disabled: false,
+    };
+  };
+
   const sortedBookings = bookings ? [...bookings].sort((a, b) => {
-    const aDate = new Date(a.ride.departureDate).getTime();
-    const bDate = new Date(b.ride.departureDate).getTime();
-    const aEnded = a.status === 'cancelled' || ['completed', 'cancelled'].includes(a.ride.status);
-    const bEnded = b.status === 'cancelled' || ['completed', 'cancelled'].includes(b.ride.status);
-    
+    const aEnded = a.status === "cancelled" || ["completed", "cancelled"].includes(a.ride.status);
+    const bEnded = b.status === "cancelled" || ["completed", "cancelled"].includes(b.ride.status);
     if (aEnded && !bEnded) return 1;
     if (!aEnded && bEnded) return -1;
-    return aDate - bDate;
+    return new Date(a.ride.departureDate).getTime() - new Date(b.ride.departureDate).getTime();
   }) : [];
+
+  const notifProps = notificationButtonProps();
 
   return (
     <PageWrapper>
-      {/* Hero Section */}
       <section className="bg-muted/30 py-12 md:py-16 border-b">
         <div className="container mx-auto px-4 max-w-4xl text-center">
           <Badge className="bg-primary/10 text-primary hover:bg-primary/20 border-primary/20 mb-4">
@@ -119,16 +158,15 @@ export default function MyBookings() {
         </div>
       </section>
 
-      {/* Search Section */}
       <section className="container mx-auto px-4 py-8 -mt-8 relative z-10">
         <Card className="max-w-2xl mx-auto shadow-md border-primary/10">
           <CardContent className="pt-6">
             <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-4">
               <div className="flex-1 relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                <Input 
+                <Input
                   data-testid="contact-input"
-                  placeholder="Phone number or email address..." 
+                  placeholder="Phone number or email address..."
                   className="pl-10 h-12 text-lg"
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
@@ -142,12 +180,31 @@ export default function MyBookings() {
         </Card>
       </section>
 
-      {/* Results Section */}
       <section className="container mx-auto px-4 py-8 mb-16 max-w-5xl">
         {searchContact && (
-          <div className="mb-6 flex items-center justify-between">
-            <h2 className="text-2xl font-bold">Results for "{searchContact}"</h2>
-            <Button variant="ghost" size="sm" onClick={() => setSearchContact("")}>Clear Search</Button>
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <h2 className="text-2xl font-bold">Results for "{searchContact}"</h2>
+              {sortedBookings.length > 0 && notifProps && (
+                <Button
+                  data-testid="enable-notifications-button"
+                  variant={notifProps.variant}
+                  size="sm"
+                  className={notifProps.className}
+                  disabled={notifProps.disabled}
+                  onClick={handleEnableNotifications}
+                >
+                  {notifProps.icon}
+                  <span className="ml-1.5">{notifProps.label}</span>
+                </Button>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              {permission === "granted" && sortedBookings.length > 0 && (
+                <span className="text-xs text-muted-foreground">Checking for updates every 30s</span>
+              )}
+              <Button variant="ghost" size="sm" onClick={() => setSearchContact("")}>Clear Search</Button>
+            </div>
           </div>
         )}
 
@@ -155,9 +212,7 @@ export default function MyBookings() {
           <Alert variant="destructive" className="max-w-2xl mx-auto">
             <AlertCircle className="h-4 w-4" />
             <AlertTitle>Error looking up bookings</AlertTitle>
-            <AlertDescription>
-              We couldn't retrieve your bookings. Please try again later.
-            </AlertDescription>
+            <AlertDescription>We couldn't retrieve your bookings. Please try again later.</AlertDescription>
           </Alert>
         )}
 
@@ -165,8 +220,8 @@ export default function MyBookings() {
           <div className="grid gap-6 md:grid-cols-2">
             {[1, 2].map(i => (
               <Card key={i} className="overflow-hidden">
-                <CardHeader className="pb-2"><Skeleton className="h-6 w-1/3" /></CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="pt-6 space-y-4">
+                  <Skeleton className="h-6 w-1/3" />
                   <Skeleton className="h-4 w-1/2" />
                   <Skeleton className="h-4 w-2/3" />
                   <Separator />
@@ -181,12 +236,10 @@ export default function MyBookings() {
             <Ticket className="w-12 h-12 mx-auto text-muted-foreground mb-4 opacity-50" />
             <h3 className="text-xl font-bold mb-2">No bookings found</h3>
             <p className="text-muted-foreground max-w-md mx-auto">
-              We couldn't find any rides booked with "{searchContact}". Try a different phone number or email, or find a new ride.
+              No rides booked with "{searchContact}". Try a different phone number or email, or find a new ride.
             </p>
             <div className="mt-6">
-              <Link href="/">
-                <Button>Find a Ride</Button>
-              </Link>
+              <Link href="/"><Button>Find a Ride</Button></Link>
             </div>
           </div>
         ) : searchContact && sortedBookings.length > 0 ? (
@@ -202,11 +255,11 @@ export default function MyBookings() {
                     <div className="font-semibold text-lg">{booking.passengerName}</div>
                     <div className="text-sm text-muted-foreground">{booking.passengerContact}</div>
                   </div>
-                  <div className="text-right">
+                  <div className="text-right space-y-2">
                     {getBookingStatusBadge(booking.status)}
-                    <div className="mt-2 text-sm font-medium bg-background px-2 py-1 rounded-md border inline-flex items-center gap-1.5">
+                    <div className="text-sm font-medium bg-background px-2 py-1 rounded-md border inline-flex items-center gap-1.5">
                       <Users className="w-3.5 h-3.5 text-primary" />
-                      {booking.seatsBooked} {booking.seatsBooked === 1 ? 'seat' : 'seats'}
+                      {booking.seatsBooked} {booking.seatsBooked === 1 ? "seat" : "seats"}
                     </div>
                   </div>
                 </div>
@@ -227,13 +280,11 @@ export default function MyBookings() {
                       <div>
                         <div className="text-sm font-medium text-primary uppercase tracking-wider mb-1 flex items-center gap-1">
                           <CalendarIcon className="w-3.5 h-3.5" />
-                          {format(new Date(booking.ride.departureDate), 'MMM d, yyyy')} &bull; {booking.ride.departureTime}
+                          {format(new Date(booking.ride.departureDate), "MMM d, yyyy")} &bull; {booking.ride.departureTime}
                         </div>
                         <h3 className="text-xl font-bold leading-tight">{booking.ride.destination}</h3>
                       </div>
-                      <div className="text-right">
-                        {getRideStatusBadge(booking.ride.status)}
-                      </div>
+                      <div>{getRideStatusBadge(booking.ride.status)}</div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-y-3 gap-x-4 text-sm mt-4 bg-muted/20 p-4 rounded-xl border border-border/50">
@@ -249,17 +300,25 @@ export default function MyBookings() {
                         <span className="text-muted-foreground block text-xs mb-0.5">Vehicle</span>
                         <span className="font-medium">{booking.ride.vehicleDescription}</span>
                       </div>
+                      <div>
+                        <span className="text-muted-foreground block text-xs mb-0.5">Price per seat</span>
+                        <span className="font-medium">${booking.ride.pricePerPerson}</span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground block text-xs mb-0.5">Total</span>
+                        <span className="font-medium">${(booking.ride.pricePerPerson * booking.seatsBooked).toFixed(2)}</span>
+                      </div>
                     </div>
                   </div>
                 </CardContent>
 
                 {booking.status !== "cancelled" && (
                   <CardFooter className="p-4 pt-0 border-t bg-muted/10 mt-auto">
-                    <Button 
-                      variant="outline" 
+                    <Button
+                      variant="outline"
                       className="w-full text-destructive hover:bg-destructive hover:text-destructive-foreground border-destructive/20"
                       onClick={() => {
-                        if(confirm("Are you sure you want to cancel this booking?")) {
+                        if (confirm("Are you sure you want to cancel this booking?")) {
                           cancelBooking.mutate({ bookingId: booking.id });
                         }
                       }}
