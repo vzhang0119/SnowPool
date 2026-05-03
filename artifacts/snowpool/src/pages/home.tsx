@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Link } from "wouter";
 import { format } from "date-fns";
-import { CalendarIcon, MapPin, Users, ArrowRight, Snowflake } from "lucide-react";
+import { CalendarIcon, MapPin, Users, ArrowRight, Snowflake, Mountain } from "lucide-react";
 import { useListRides, useListIntersections } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -15,13 +15,25 @@ import heroBg from "@/assets/hero-bg.png";
 export default function Home() {
   const [dateFilter, setDateFilter] = useState<string>("");
   const [intersectionFilter, setIntersectionFilter] = useState<string>("all");
+  const [destinationFilter, setDestinationFilter] = useState<string>("all");
 
   const { data: intersections } = useListIntersections();
-  const { data: rides, isLoading } = useListRides({
+  const { data: allRides, isLoading } = useListRides({
     status: "open",
     date: dateFilter || undefined,
     intersection: intersectionFilter !== "all" ? intersectionFilter : undefined,
   });
+
+  const destinations = useMemo(() => {
+    if (!allRides) return [];
+    return Array.from(new Set(allRides.map((r) => r.destination))).sort();
+  }, [allRides]);
+
+  const rides = useMemo(() => {
+    if (!allRides) return allRides;
+    if (destinationFilter === "all") return allRides;
+    return allRides.filter((r) => r.destination === destinationFilter);
+  }, [allRides, destinationFilter]);
 
   return (
     <PageWrapper>
@@ -62,18 +74,35 @@ export default function Home() {
       {/* Rides Section */}
       <section id="rides-section" className="py-16 container mx-auto px-4">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-          <h2 className="text-3xl font-bold">Upcoming Rides</h2>
+          <div>
+            <h2 className="text-3xl font-bold">Upcoming Rides</h2>
+            {rides && rides.length > 0 && (
+              <p className="text-muted-foreground text-sm mt-1">
+                {rides.length} {rides.length === 1 ? "ride" : "rides"} available
+              </p>
+            )}
+          </div>
           <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-            <div className="relative">
-              <Input
-                type="date"
-                value={dateFilter}
-                onChange={(e) => setDateFilter(e.target.value)}
-                className="w-full sm:w-[180px]"
-              />
-            </div>
+            <Select value={destinationFilter} onValueChange={setDestinationFilter}>
+              <SelectTrigger className="w-full sm:w-[210px]">
+                <Mountain className="w-4 h-4 mr-2 text-muted-foreground shrink-0" />
+                <SelectValue placeholder="All resorts" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Resorts</SelectItem>
+                {destinations.map((dest) => (
+                  <SelectItem key={dest} value={dest}>{dest}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Input
+              type="date"
+              value={dateFilter}
+              onChange={(e) => setDateFilter(e.target.value)}
+              className="w-full sm:w-[175px]"
+            />
             <Select value={intersectionFilter} onValueChange={setIntersectionFilter}>
-              <SelectTrigger className="w-full sm:w-[220px]">
+              <SelectTrigger className="w-full sm:w-[210px]">
                 <SelectValue placeholder="Pickup location" />
               </SelectTrigger>
               <SelectContent>
@@ -85,10 +114,11 @@ export default function Home() {
                 ))}
               </SelectContent>
             </Select>
-            {(dateFilter || intersectionFilter !== "all") && (
+            {(dateFilter || intersectionFilter !== "all" || destinationFilter !== "all") && (
               <Button variant="ghost" onClick={() => {
                 setDateFilter("");
                 setIntersectionFilter("all");
+                setDestinationFilter("all");
               }}>
                 Clear
               </Button>
@@ -174,7 +204,7 @@ export default function Home() {
             <p className="text-muted-foreground max-w-md mx-auto mb-6">
               There aren't any open rides matching your current filters. Check back later or consider offering a ride if you're driving!
             </p>
-            <Button variant="outline" onClick={() => { setDateFilter(""); setIntersectionFilter("all"); }}>
+            <Button variant="outline" onClick={() => { setDateFilter(""); setIntersectionFilter("all"); setDestinationFilter("all"); }}>
               Clear Filters
             </Button>
           </div>

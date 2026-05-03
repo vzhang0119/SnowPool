@@ -1,7 +1,7 @@
 import { useSearch, Link } from "wouter";
 import { format } from "date-fns";
 import { Star, ArrowLeft, MapPin, Calendar, Users, Award } from "lucide-react";
-import { useGetDriverProfile } from "@workspace/api-client-react";
+import { useGetDriverProfile, type DriverCompletedRide, type Review } from "@workspace/api-client-react";
 import { PageWrapper } from "@/components/layout/page-wrapper";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -157,7 +157,7 @@ export default function DriverProfile() {
             </div>
           ) : (
             <div className="space-y-6">
-              {profile.completedRides.map((ride) => (
+              {profile.completedRides.map((ride: DriverCompletedRide) => (
                 <Card key={ride.id} className="border-primary/10 shadow-sm overflow-hidden">
                   <div className="bg-muted/30 border-b px-6 py-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -187,7 +187,7 @@ export default function DriverProfile() {
                       <p className="text-sm text-muted-foreground">No reviews for this trip.</p>
                     ) : (
                       <div className="space-y-4">
-                        {ride.reviews.map((review) => (
+                        {ride.reviews.map((review: Review) => (
                           <div key={review.id} className="flex gap-4">
                             <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center shrink-0 text-sm font-semibold text-foreground">
                               {review.passengerName.charAt(0).toUpperCase()}
