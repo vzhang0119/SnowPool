@@ -373,6 +373,126 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /gear-listings:
+    get:
+      operationId: listGearListings
+      tags: [gear]
+      summary: List gear listings
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+          description: Filter by category
+        - name: listingType
+          in: query
+          schema:
+            type: string
+          description: Filter by type (sell, trade, both)
+        - name: condition
+          in: query
+          schema:
+            type: string
+          description: Filter by condition
+      responses:
+        "200":
+          description: List of gear listings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GearListing"
+    post:
+      operationId: createGearListing
+      tags: [gear]
+      summary: Post a gear listing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateGearListingBody"
+      responses:
+        "201":
+          description: Listing created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GearListing"
+
+  /gear-listings/{listingId}:
+    delete:
+      operationId: deleteGearListing
+      tags: [gear]
+      summary: Delete a gear listing
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                required:
+                  - success
+
+  /instructors:
+    get:
+      operationId: listInstructors
+      tags: [instructors]
+      summary: List instructors
+      parameters:
+        - name: skillLevel
+          in: query
+          schema:
+            type: string
+          description: Filter by skill level (beginner, intermediate, advanced)
+        - name: resort
+          in: query
+          schema:
+            type: string
+          description: Filter by resort
+        - name: language
+          in: query
+          schema:
+            type: string
+          description: Filter by language
+      responses:
+        "200":
+          description: List of instructors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Instructor"
+    post:
+      operationId: createInstructor
+      tags: [instructors]
+      summary: Add an instructor profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInstructorBody"
+      responses:
+        "201":
+          description: Instructor created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Instructor"
+
   /recurring-rides:
     post:
       operationId: createRecurringRide
@@ -995,6 +1115,180 @@ components:
         - totalCompletedRides
         - totalPassengersCarried
         - completedRides
+
+    GearListing:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+          enum: [board, boots, bindings, helmet, goggles, outerwear, other]
+        condition:
+          type: string
+          enum: [new, like_new, good, fair]
+        listingType:
+          type: string
+          enum: [sell, trade, both]
+        price:
+          type: number
+          nullable: true
+        tradeFor:
+          type: string
+          nullable: true
+        location:
+          type: string
+        contact:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - title
+        - description
+        - category
+        - condition
+        - listingType
+        - location
+        - contact
+        - createdAt
+
+    CreateGearListingBody:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 3
+        description:
+          type: string
+          minLength: 10
+        category:
+          type: string
+          enum: [board, boots, bindings, helmet, goggles, outerwear, other]
+        condition:
+          type: string
+          enum: [new, like_new, good, fair]
+        listingType:
+          type: string
+          enum: [sell, trade, both]
+        price:
+          type: number
+          minimum: 0
+          nullable: true
+        tradeFor:
+          type: string
+          nullable: true
+        location:
+          type: string
+        contact:
+          type: string
+      required:
+        - title
+        - description
+        - category
+        - condition
+        - listingType
+        - location
+        - contact
+
+    Instructor:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        contact:
+          type: string
+        bio:
+          type: string
+        specialties:
+          type: array
+          items:
+            type: string
+        skillLevels:
+          type: array
+          items:
+            type: string
+        resorts:
+          type: array
+          items:
+            type: string
+        languages:
+          type: array
+          items:
+            type: string
+        pricePerHour:
+          type: number
+        yearsExperience:
+          type: integer
+        certifications:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - contact
+        - bio
+        - specialties
+        - skillLevels
+        - resorts
+        - languages
+        - pricePerHour
+        - yearsExperience
+        - createdAt
+
+    CreateInstructorBody:
+      type: object
+      properties:
+        name:
+          type: string
+        contact:
+          type: string
+        bio:
+          type: string
+        specialties:
+          type: array
+          items:
+            type: string
+        skillLevels:
+          type: array
+          items:
+            type: string
+            enum: [beginner, intermediate, advanced]
+        resorts:
+          type: array
+          items:
+            type: string
+        languages:
+          type: array
+          items:
+            type: string
+        pricePerHour:
+          type: number
+          minimum: 0
+        yearsExperience:
+          type: integer
+          minimum: 0
+        certifications:
+          type: string
+          nullable: true
+      required:
+        - name
+        - contact
+        - bio
+        - specialties
+        - skillLevels
+        - resorts
+        - languages
+        - pricePerHour
+        - yearsExperience
 
     RidesSummary:
       type: object

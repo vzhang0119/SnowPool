@@ -21,15 +21,22 @@ import type {
   BookingWithRide,
   CancelRecurringGroupResponse,
   CreateBookingBody,
+  CreateGearListingBody,
+  CreateInstructorBody,
   CreateRecurringRideBody,
   CreateReviewBody,
   CreateRideBody,
+  DeleteGearListing200,
   DriverProfileResponse,
   ErrorResponse,
+  GearListing,
   GetDriverProfileParams,
   HealthStatus,
+  Instructor,
   Intersection,
   ListDriverRecurringGroupsParams,
+  ListGearListingsParams,
+  ListInstructorsParams,
   ListRidesParams,
   LookupBookingsParams,
   RecurringGroupWithRides,
@@ -1331,6 +1338,453 @@ export const useCreateReview = <
   TContext
 > => {
   return useMutation(getCreateReviewMutationOptions(options));
+};
+
+/**
+ * @summary List gear listings
+ */
+export const getListGearListingsUrl = (params?: ListGearListingsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/gear-listings?${stringifiedParams}`
+    : `/api/gear-listings`;
+};
+
+export const listGearListings = async (
+  params?: ListGearListingsParams,
+  options?: RequestInit,
+): Promise<GearListing[]> => {
+  return customFetch<GearListing[]>(getListGearListingsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListGearListingsQueryKey = (
+  params?: ListGearListingsParams,
+) => {
+  return [`/api/gear-listings`, ...(params ? [params] : [])] as const;
+};
+
+export const getListGearListingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listGearListings>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListGearListingsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listGearListings>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListGearListingsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listGearListings>>
+  > = ({ signal }) => listGearListings(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listGearListings>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListGearListingsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listGearListings>>
+>;
+export type ListGearListingsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List gear listings
+ */
+
+export function useListGearListings<
+  TData = Awaited<ReturnType<typeof listGearListings>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListGearListingsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listGearListings>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListGearListingsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Post a gear listing
+ */
+export const getCreateGearListingUrl = () => {
+  return `/api/gear-listings`;
+};
+
+export const createGearListing = async (
+  createGearListingBody: CreateGearListingBody,
+  options?: RequestInit,
+): Promise<GearListing> => {
+  return customFetch<GearListing>(getCreateGearListingUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createGearListingBody),
+  });
+};
+
+export const getCreateGearListingMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createGearListing>>,
+    TError,
+    { data: BodyType<CreateGearListingBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createGearListing>>,
+  TError,
+  { data: BodyType<CreateGearListingBody> },
+  TContext
+> => {
+  const mutationKey = ["createGearListing"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createGearListing>>,
+    { data: BodyType<CreateGearListingBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createGearListing(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateGearListingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createGearListing>>
+>;
+export type CreateGearListingMutationBody = BodyType<CreateGearListingBody>;
+export type CreateGearListingMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Post a gear listing
+ */
+export const useCreateGearListing = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createGearListing>>,
+    TError,
+    { data: BodyType<CreateGearListingBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createGearListing>>,
+  TError,
+  { data: BodyType<CreateGearListingBody> },
+  TContext
+> => {
+  return useMutation(getCreateGearListingMutationOptions(options));
+};
+
+/**
+ * @summary Delete a gear listing
+ */
+export const getDeleteGearListingUrl = (listingId: number) => {
+  return `/api/gear-listings/${listingId}`;
+};
+
+export const deleteGearListing = async (
+  listingId: number,
+  options?: RequestInit,
+): Promise<DeleteGearListing200> => {
+  return customFetch<DeleteGearListing200>(getDeleteGearListingUrl(listingId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteGearListingMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteGearListing>>,
+    TError,
+    { listingId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteGearListing>>,
+  TError,
+  { listingId: number },
+  TContext
+> => {
+  const mutationKey = ["deleteGearListing"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteGearListing>>,
+    { listingId: number }
+  > = (props) => {
+    const { listingId } = props ?? {};
+
+    return deleteGearListing(listingId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteGearListingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteGearListing>>
+>;
+
+export type DeleteGearListingMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a gear listing
+ */
+export const useDeleteGearListing = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteGearListing>>,
+    TError,
+    { listingId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteGearListing>>,
+  TError,
+  { listingId: number },
+  TContext
+> => {
+  return useMutation(getDeleteGearListingMutationOptions(options));
+};
+
+/**
+ * @summary List instructors
+ */
+export const getListInstructorsUrl = (params?: ListInstructorsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/instructors?${stringifiedParams}`
+    : `/api/instructors`;
+};
+
+export const listInstructors = async (
+  params?: ListInstructorsParams,
+  options?: RequestInit,
+): Promise<Instructor[]> => {
+  return customFetch<Instructor[]>(getListInstructorsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListInstructorsQueryKey = (params?: ListInstructorsParams) => {
+  return [`/api/instructors`, ...(params ? [params] : [])] as const;
+};
+
+export const getListInstructorsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listInstructors>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListInstructorsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listInstructors>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListInstructorsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listInstructors>>> = ({
+    signal,
+  }) => listInstructors(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listInstructors>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListInstructorsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listInstructors>>
+>;
+export type ListInstructorsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List instructors
+ */
+
+export function useListInstructors<
+  TData = Awaited<ReturnType<typeof listInstructors>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListInstructorsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listInstructors>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListInstructorsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Add an instructor profile
+ */
+export const getCreateInstructorUrl = () => {
+  return `/api/instructors`;
+};
+
+export const createInstructor = async (
+  createInstructorBody: CreateInstructorBody,
+  options?: RequestInit,
+): Promise<Instructor> => {
+  return customFetch<Instructor>(getCreateInstructorUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createInstructorBody),
+  });
+};
+
+export const getCreateInstructorMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createInstructor>>,
+    TError,
+    { data: BodyType<CreateInstructorBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createInstructor>>,
+  TError,
+  { data: BodyType<CreateInstructorBody> },
+  TContext
+> => {
+  const mutationKey = ["createInstructor"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createInstructor>>,
+    { data: BodyType<CreateInstructorBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createInstructor(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateInstructorMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createInstructor>>
+>;
+export type CreateInstructorMutationBody = BodyType<CreateInstructorBody>;
+export type CreateInstructorMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Add an instructor profile
+ */
+export const useCreateInstructor = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createInstructor>>,
+    TError,
+    { data: BodyType<CreateInstructorBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createInstructor>>,
+  TError,
+  { data: BodyType<CreateInstructorBody> },
+  TContext
+> => {
+  return useMutation(getCreateInstructorMutationOptions(options));
 };
 
 /**

@@ -8,6 +8,8 @@ import RideDetail from "@/pages/ride-detail";
 import TripTracker from "@/pages/trips";
 import MyBookings from "@/pages/my-bookings";
 import DriverProfile from "@/pages/driver-profile";
+import GearExchange from "@/pages/gear";
+import InstructorFinder from "@/pages/instructors";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -28,6 +30,8 @@ function Router() {
       <Route path="/my-bookings" component={MyBookings} />
       <Route path="/rides/:rideId" component={RideDetail} />
       <Route path="/driver-profile" component={DriverProfile} />
+      <Route path="/gear" component={GearExchange} />
+      <Route path="/instructors" component={InstructorFinder} />
       <Route component={NotFound} />
     </Switch>
   );

@@ -254,6 +254,138 @@ export interface DriverProfileResponse {
   completedRides: DriverCompletedRide[];
 }
 
+export type GearListingCategory =
+  (typeof GearListingCategory)[keyof typeof GearListingCategory];
+
+export const GearListingCategory = {
+  board: "board",
+  boots: "boots",
+  bindings: "bindings",
+  helmet: "helmet",
+  goggles: "goggles",
+  outerwear: "outerwear",
+  other: "other",
+} as const;
+
+export type GearListingCondition =
+  (typeof GearListingCondition)[keyof typeof GearListingCondition];
+
+export const GearListingCondition = {
+  new: "new",
+  like_new: "like_new",
+  good: "good",
+  fair: "fair",
+} as const;
+
+export type GearListingListingType =
+  (typeof GearListingListingType)[keyof typeof GearListingListingType];
+
+export const GearListingListingType = {
+  sell: "sell",
+  trade: "trade",
+  both: "both",
+} as const;
+
+export interface GearListing {
+  id: number;
+  title: string;
+  description: string;
+  category: GearListingCategory;
+  condition: GearListingCondition;
+  listingType: GearListingListingType;
+  price?: number | null;
+  tradeFor?: string | null;
+  location: string;
+  contact: string;
+  createdAt: string;
+}
+
+export type CreateGearListingBodyCategory =
+  (typeof CreateGearListingBodyCategory)[keyof typeof CreateGearListingBodyCategory];
+
+export const CreateGearListingBodyCategory = {
+  board: "board",
+  boots: "boots",
+  bindings: "bindings",
+  helmet: "helmet",
+  goggles: "goggles",
+  outerwear: "outerwear",
+  other: "other",
+} as const;
+
+export type CreateGearListingBodyCondition =
+  (typeof CreateGearListingBodyCondition)[keyof typeof CreateGearListingBodyCondition];
+
+export const CreateGearListingBodyCondition = {
+  new: "new",
+  like_new: "like_new",
+  good: "good",
+  fair: "fair",
+} as const;
+
+export type CreateGearListingBodyListingType =
+  (typeof CreateGearListingBodyListingType)[keyof typeof CreateGearListingBodyListingType];
+
+export const CreateGearListingBodyListingType = {
+  sell: "sell",
+  trade: "trade",
+  both: "both",
+} as const;
+
+export interface CreateGearListingBody {
+  /** @minLength 3 */
+  title: string;
+  /** @minLength 10 */
+  description: string;
+  category: CreateGearListingBodyCategory;
+  condition: CreateGearListingBodyCondition;
+  listingType: CreateGearListingBodyListingType;
+  /** @minimum 0 */
+  price?: number | null;
+  tradeFor?: string | null;
+  location: string;
+  contact: string;
+}
+
+export interface Instructor {
+  id: number;
+  name: string;
+  contact: string;
+  bio: string;
+  specialties: string[];
+  skillLevels: string[];
+  resorts: string[];
+  languages: string[];
+  pricePerHour: number;
+  yearsExperience: number;
+  certifications?: string | null;
+  createdAt: string;
+}
+
+export type CreateInstructorBodySkillLevelsItem =
+  (typeof CreateInstructorBodySkillLevelsItem)[keyof typeof CreateInstructorBodySkillLevelsItem];
+
+export const CreateInstructorBodySkillLevelsItem = {
+  beginner: "beginner",
+  intermediate: "intermediate",
+  advanced: "advanced",
+} as const;
+
+export interface CreateInstructorBody {
+  name: string;
+  contact: string;
+  bio: string;
+  specialties: string[];
+  skillLevels: CreateInstructorBodySkillLevelsItem[];
+  resorts: string[];
+  languages: string[];
+  /** @minimum 0 */
+  pricePerHour: number;
+  /** @minimum 0 */
+  yearsExperience: number;
+  certifications?: string | null;
+}
+
 export interface RidesSummary {
   totalRides: number;
   openRides: number;
@@ -293,6 +425,40 @@ export type LookupBookingsParams = {
    * Passenger contact info (phone or email)
    */
   contact: string;
+};
+
+export type ListGearListingsParams = {
+  /**
+   * Filter by category
+   */
+  category?: string;
+  /**
+   * Filter by type (sell, trade, both)
+   */
+  listingType?: string;
+  /**
+   * Filter by condition
+   */
+  condition?: string;
+};
+
+export type DeleteGearListing200 = {
+  success: boolean;
+};
+
+export type ListInstructorsParams = {
+  /**
+   * Filter by skill level (beginner, intermediate, advanced)
+   */
+  skillLevel?: string;
+  /**
+   * Filter by resort
+   */
+  resort?: string;
+  /**
+   * Filter by language
+   */
+  language?: string;
 };
 
 export type ListDriverRecurringGroupsParams = {

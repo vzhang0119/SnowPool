@@ -360,6 +360,129 @@ export const CreateReviewBody = zod.object({
 });
 
 /**
+ * @summary List gear listings
+ */
+export const ListGearListingsQueryParams = zod.object({
+  category: zod.coerce.string().optional().describe("Filter by category"),
+  listingType: zod.coerce
+    .string()
+    .optional()
+    .describe("Filter by type (sell, trade, both)"),
+  condition: zod.coerce.string().optional().describe("Filter by condition"),
+});
+
+export const ListGearListingsResponseItem = zod.object({
+  id: zod.number(),
+  title: zod.string(),
+  description: zod.string(),
+  category: zod.enum([
+    "board",
+    "boots",
+    "bindings",
+    "helmet",
+    "goggles",
+    "outerwear",
+    "other",
+  ]),
+  condition: zod.enum(["new", "like_new", "good", "fair"]),
+  listingType: zod.enum(["sell", "trade", "both"]),
+  price: zod.number().nullish(),
+  tradeFor: zod.string().nullish(),
+  location: zod.string(),
+  contact: zod.string(),
+  createdAt: zod.string(),
+});
+export const ListGearListingsResponse = zod.array(ListGearListingsResponseItem);
+
+/**
+ * @summary Post a gear listing
+ */
+export const createGearListingBodyTitleMin = 3;
+
+export const createGearListingBodyDescriptionMin = 10;
+
+export const createGearListingBodyPriceMin = 0;
+
+export const CreateGearListingBody = zod.object({
+  title: zod.string().min(createGearListingBodyTitleMin),
+  description: zod.string().min(createGearListingBodyDescriptionMin),
+  category: zod.enum([
+    "board",
+    "boots",
+    "bindings",
+    "helmet",
+    "goggles",
+    "outerwear",
+    "other",
+  ]),
+  condition: zod.enum(["new", "like_new", "good", "fair"]),
+  listingType: zod.enum(["sell", "trade", "both"]),
+  price: zod.number().min(createGearListingBodyPriceMin).nullish(),
+  tradeFor: zod.string().nullish(),
+  location: zod.string(),
+  contact: zod.string(),
+});
+
+/**
+ * @summary Delete a gear listing
+ */
+export const DeleteGearListingParams = zod.object({
+  listingId: zod.coerce.number(),
+});
+
+export const DeleteGearListingResponse = zod.object({
+  success: zod.boolean(),
+});
+
+/**
+ * @summary List instructors
+ */
+export const ListInstructorsQueryParams = zod.object({
+  skillLevel: zod.coerce
+    .string()
+    .optional()
+    .describe("Filter by skill level (beginner, intermediate, advanced)"),
+  resort: zod.coerce.string().optional().describe("Filter by resort"),
+  language: zod.coerce.string().optional().describe("Filter by language"),
+});
+
+export const ListInstructorsResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  contact: zod.string(),
+  bio: zod.string(),
+  specialties: zod.array(zod.string()),
+  skillLevels: zod.array(zod.string()),
+  resorts: zod.array(zod.string()),
+  languages: zod.array(zod.string()),
+  pricePerHour: zod.number(),
+  yearsExperience: zod.number(),
+  certifications: zod.string().nullish(),
+  createdAt: zod.string(),
+});
+export const ListInstructorsResponse = zod.array(ListInstructorsResponseItem);
+
+/**
+ * @summary Add an instructor profile
+ */
+export const createInstructorBodyPricePerHourMin = 0;
+
+export const createInstructorBodyYearsExperienceMin = 0;
+
+export const CreateInstructorBody = zod.object({
+  name: zod.string(),
+  contact: zod.string(),
+  bio: zod.string(),
+  specialties: zod.array(zod.string()),
+  skillLevels: zod.array(zod.enum(["beginner", "intermediate", "advanced"])),
+  resorts: zod.array(zod.string()),
+  languages: zod.array(zod.string()),
+  pricePerHour: zod.number().min(createInstructorBodyPricePerHourMin),
+  yearsExperience: zod.number().min(createInstructorBodyYearsExperienceMin),
+  certifications: zod.string().nullish(),
+});
+
+/**
  * @summary Create a recurring ride series (driver)
  */
 export const createRecurringRideBodyTotalSeatsMax = 8;
