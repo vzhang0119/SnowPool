@@ -511,6 +511,122 @@ export const CreateInstructorBody = zod.object({
 });
 
 /**
+ * @summary Claim a bundle deal discount
+ */
+export const CreateBundleClaimBody = zod.object({
+  instructorId: zod.number(),
+  bookingId: zod.number(),
+  dealType: zod.enum(["carpool_bundle", "rider_bundle"]),
+  studentName: zod.string(),
+  studentContact: zod.string(),
+});
+
+/**
+ * @summary Verify a discount code (instructor use)
+ */
+export const VerifyBundleClaimParams = zod.object({
+  code: zod.coerce.string(),
+});
+
+export const VerifyBundleClaimResponse = zod
+  .object({
+    id: zod.number(),
+    instructorId: zod.number(),
+    bookingId: zod.number(),
+    dealType: zod.enum(["carpool_bundle", "rider_bundle"]),
+    studentName: zod.string(),
+    studentContact: zod.string(),
+    discountPercent: zod.number(),
+    discountCode: zod.string(),
+    status: zod.enum(["pending", "verified", "used"]),
+    createdAt: zod.string(),
+  })
+  .and(
+    zod.object({
+      instructor: zod
+        .object({
+          name: zod.string(),
+          contact: zod.string(),
+        })
+        .optional(),
+      booking: zod
+        .object({
+          id: zod.number(),
+          passengerName: zod.string(),
+          passengerContact: zod.string(),
+          status: zod.string(),
+          destination: zod.string().nullish(),
+          departureDate: zod.string().nullish(),
+        })
+        .optional(),
+    }),
+  );
+
+/**
+ * @summary Mark a discount code as used
+ */
+export const MarkBundleClaimUsedParams = zod.object({
+  code: zod.coerce.string(),
+});
+
+export const MarkBundleClaimUsedResponse = zod.object({
+  id: zod.number(),
+  instructorId: zod.number(),
+  bookingId: zod.number(),
+  dealType: zod.enum(["carpool_bundle", "rider_bundle"]),
+  studentName: zod.string(),
+  studentContact: zod.string(),
+  discountPercent: zod.number(),
+  discountCode: zod.string(),
+  status: zod.enum(["pending", "verified", "used"]),
+  createdAt: zod.string(),
+});
+
+/**
+ * @summary List all bundle claims for an instructor
+ */
+export const ListInstructorBundleClaimsParams = zod.object({
+  instructorId: zod.coerce.number(),
+});
+
+export const ListInstructorBundleClaimsResponseItem = zod
+  .object({
+    id: zod.number(),
+    instructorId: zod.number(),
+    bookingId: zod.number(),
+    dealType: zod.enum(["carpool_bundle", "rider_bundle"]),
+    studentName: zod.string(),
+    studentContact: zod.string(),
+    discountPercent: zod.number(),
+    discountCode: zod.string(),
+    status: zod.enum(["pending", "verified", "used"]),
+    createdAt: zod.string(),
+  })
+  .and(
+    zod.object({
+      instructor: zod
+        .object({
+          name: zod.string(),
+          contact: zod.string(),
+        })
+        .optional(),
+      booking: zod
+        .object({
+          id: zod.number(),
+          passengerName: zod.string(),
+          passengerContact: zod.string(),
+          status: zod.string(),
+          destination: zod.string().nullish(),
+          departureDate: zod.string().nullish(),
+        })
+        .optional(),
+    }),
+  );
+export const ListInstructorBundleClaimsResponse = zod.array(
+  ListInstructorBundleClaimsResponseItem,
+);
+
+/**
  * @summary Create a recurring ride series (driver)
  */
 export const createRecurringRideBodyTotalSeatsMax = 8;

@@ -19,8 +19,11 @@ import type {
 import type {
   Booking,
   BookingWithRide,
+  BundleClaim,
+  BundleClaimWithDetails,
   CancelRecurringGroupResponse,
   CreateBookingBody,
+  CreateBundleClaimBody,
   CreateGearListingBody,
   CreateInstructorBody,
   CreateRecurringRideBody,
@@ -1786,6 +1789,359 @@ export const useCreateInstructor = <
 > => {
   return useMutation(getCreateInstructorMutationOptions(options));
 };
+
+/**
+ * @summary Claim a bundle deal discount
+ */
+export const getCreateBundleClaimUrl = () => {
+  return `/api/bundle-claims`;
+};
+
+export const createBundleClaim = async (
+  createBundleClaimBody: CreateBundleClaimBody,
+  options?: RequestInit,
+): Promise<BundleClaim> => {
+  return customFetch<BundleClaim>(getCreateBundleClaimUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createBundleClaimBody),
+  });
+};
+
+export const getCreateBundleClaimMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createBundleClaim>>,
+    TError,
+    { data: BodyType<CreateBundleClaimBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createBundleClaim>>,
+  TError,
+  { data: BodyType<CreateBundleClaimBody> },
+  TContext
+> => {
+  const mutationKey = ["createBundleClaim"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createBundleClaim>>,
+    { data: BodyType<CreateBundleClaimBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createBundleClaim(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateBundleClaimMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createBundleClaim>>
+>;
+export type CreateBundleClaimMutationBody = BodyType<CreateBundleClaimBody>;
+export type CreateBundleClaimMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Claim a bundle deal discount
+ */
+export const useCreateBundleClaim = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createBundleClaim>>,
+    TError,
+    { data: BodyType<CreateBundleClaimBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createBundleClaim>>,
+  TError,
+  { data: BodyType<CreateBundleClaimBody> },
+  TContext
+> => {
+  return useMutation(getCreateBundleClaimMutationOptions(options));
+};
+
+/**
+ * @summary Verify a discount code (instructor use)
+ */
+export const getVerifyBundleClaimUrl = (code: string) => {
+  return `/api/bundle-claims/verify/${code}`;
+};
+
+export const verifyBundleClaim = async (
+  code: string,
+  options?: RequestInit,
+): Promise<BundleClaimWithDetails> => {
+  return customFetch<BundleClaimWithDetails>(getVerifyBundleClaimUrl(code), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getVerifyBundleClaimQueryKey = (code: string) => {
+  return [`/api/bundle-claims/verify/${code}`] as const;
+};
+
+export const getVerifyBundleClaimQueryOptions = <
+  TData = Awaited<ReturnType<typeof verifyBundleClaim>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  code: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof verifyBundleClaim>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getVerifyBundleClaimQueryKey(code);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof verifyBundleClaim>>
+  > = ({ signal }) => verifyBundleClaim(code, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!code,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof verifyBundleClaim>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type VerifyBundleClaimQueryResult = NonNullable<
+  Awaited<ReturnType<typeof verifyBundleClaim>>
+>;
+export type VerifyBundleClaimQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Verify a discount code (instructor use)
+ */
+
+export function useVerifyBundleClaim<
+  TData = Awaited<ReturnType<typeof verifyBundleClaim>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  code: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof verifyBundleClaim>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getVerifyBundleClaimQueryOptions(code, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Mark a discount code as used
+ */
+export const getMarkBundleClaimUsedUrl = (code: string) => {
+  return `/api/bundle-claims/verify/${code}/mark-used`;
+};
+
+export const markBundleClaimUsed = async (
+  code: string,
+  options?: RequestInit,
+): Promise<BundleClaim> => {
+  return customFetch<BundleClaim>(getMarkBundleClaimUsedUrl(code), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getMarkBundleClaimUsedMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markBundleClaimUsed>>,
+    TError,
+    { code: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof markBundleClaimUsed>>,
+  TError,
+  { code: string },
+  TContext
+> => {
+  const mutationKey = ["markBundleClaimUsed"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof markBundleClaimUsed>>,
+    { code: string }
+  > = (props) => {
+    const { code } = props ?? {};
+
+    return markBundleClaimUsed(code, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type MarkBundleClaimUsedMutationResult = NonNullable<
+  Awaited<ReturnType<typeof markBundleClaimUsed>>
+>;
+
+export type MarkBundleClaimUsedMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Mark a discount code as used
+ */
+export const useMarkBundleClaimUsed = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markBundleClaimUsed>>,
+    TError,
+    { code: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof markBundleClaimUsed>>,
+  TError,
+  { code: string },
+  TContext
+> => {
+  return useMutation(getMarkBundleClaimUsedMutationOptions(options));
+};
+
+/**
+ * @summary List all bundle claims for an instructor
+ */
+export const getListInstructorBundleClaimsUrl = (instructorId: number) => {
+  return `/api/instructors/${instructorId}/bundle-claims`;
+};
+
+export const listInstructorBundleClaims = async (
+  instructorId: number,
+  options?: RequestInit,
+): Promise<BundleClaimWithDetails[]> => {
+  return customFetch<BundleClaimWithDetails[]>(
+    getListInstructorBundleClaimsUrl(instructorId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListInstructorBundleClaimsQueryKey = (instructorId: number) => {
+  return [`/api/instructors/${instructorId}/bundle-claims`] as const;
+};
+
+export const getListInstructorBundleClaimsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listInstructorBundleClaims>>,
+  TError = ErrorType<unknown>,
+>(
+  instructorId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listInstructorBundleClaims>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListInstructorBundleClaimsQueryKey(instructorId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listInstructorBundleClaims>>
+  > = ({ signal }) =>
+    listInstructorBundleClaims(instructorId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!instructorId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listInstructorBundleClaims>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListInstructorBundleClaimsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listInstructorBundleClaims>>
+>;
+export type ListInstructorBundleClaimsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all bundle claims for an instructor
+ */
+
+export function useListInstructorBundleClaims<
+  TData = Awaited<ReturnType<typeof listInstructorBundleClaims>>,
+  TError = ErrorType<unknown>,
+>(
+  instructorId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listInstructorBundleClaims>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListInstructorBundleClaimsQueryOptions(
+    instructorId,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Create a recurring ride series (driver)

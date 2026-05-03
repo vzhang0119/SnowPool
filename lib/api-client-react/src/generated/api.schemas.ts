@@ -254,6 +254,71 @@ export interface DriverProfileResponse {
   completedRides: DriverCompletedRide[];
 }
 
+export type BundleClaimDealType =
+  (typeof BundleClaimDealType)[keyof typeof BundleClaimDealType];
+
+export const BundleClaimDealType = {
+  carpool_bundle: "carpool_bundle",
+  rider_bundle: "rider_bundle",
+} as const;
+
+export type BundleClaimStatus =
+  (typeof BundleClaimStatus)[keyof typeof BundleClaimStatus];
+
+export const BundleClaimStatus = {
+  pending: "pending",
+  verified: "verified",
+  used: "used",
+} as const;
+
+export interface BundleClaim {
+  id: number;
+  instructorId: number;
+  bookingId: number;
+  dealType: BundleClaimDealType;
+  studentName: string;
+  studentContact: string;
+  discountPercent: number;
+  discountCode: string;
+  status: BundleClaimStatus;
+  createdAt: string;
+}
+
+export interface BundleClaimBooking {
+  id: number;
+  passengerName: string;
+  passengerContact: string;
+  status: string;
+  destination?: string | null;
+  departureDate?: string | null;
+}
+
+export interface BundleClaimInstructor {
+  name: string;
+  contact: string;
+}
+
+export type BundleClaimWithDetails = BundleClaim & {
+  instructor?: BundleClaimInstructor;
+  booking?: BundleClaimBooking;
+};
+
+export type CreateBundleClaimBodyDealType =
+  (typeof CreateBundleClaimBodyDealType)[keyof typeof CreateBundleClaimBodyDealType];
+
+export const CreateBundleClaimBodyDealType = {
+  carpool_bundle: "carpool_bundle",
+  rider_bundle: "rider_bundle",
+} as const;
+
+export interface CreateBundleClaimBody {
+  instructorId: number;
+  bookingId: number;
+  dealType: CreateBundleClaimBodyDealType;
+  studentName: string;
+  studentContact: string;
+}
+
 export type GearListingCategory =
   (typeof GearListingCategory)[keyof typeof GearListingCategory];
 

@@ -8,6 +8,7 @@ import driverProfileRouter from "./driver-profile";
 import recurringRidesRouter from "./recurring-rides";
 import { gearRouter } from "./gear";
 import { instructorsRouter } from "./instructors";
+import { bundleClaimsRouter } from "./bundle-claims";
 
 const router: IRouter = Router();
 
@@ -20,5 +21,6 @@ router.use(driverProfileRouter);
 router.use(recurringRidesRouter);
 router.use(gearRouter);
 router.use(instructorsRouter);
+router.use(bundleClaimsRouter);
 
 export default router;

@@ -493,6 +493,108 @@ paths:
               schema:
                 $ref: "#/components/schemas/Instructor"
 
+  /bundle-claims:
+    post:
+      operationId: createBundleClaim
+      tags: [instructors]
+      summary: Claim a bundle deal discount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBundleClaimBody"
+      responses:
+        "201":
+          description: Claim created with discount code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BundleClaim"
+        "400":
+          description: Invalid booking or deal not available
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Claim already exists for this booking + instructor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /bundle-claims/verify/{code}:
+    get:
+      operationId: verifyBundleClaim
+      tags: [instructors]
+      summary: Verify a discount code (instructor use)
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Claim details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BundleClaimWithDetails"
+        "404":
+          description: Code not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /bundle-claims/verify/{code}/mark-used:
+    post:
+      operationId: markBundleClaimUsed
+      tags: [instructors]
+      summary: Mark a discount code as used
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Marked as used
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BundleClaim"
+        "404":
+          description: Code not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /instructors/{instructorId}/bundle-claims:
+    get:
+      operationId: listInstructorBundleClaims
+      tags: [instructors]
+      summary: List all bundle claims for an instructor
+      parameters:
+        - name: instructorId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of claims
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BundleClaimWithDetails"
+
   /recurring-rides:
     post:
       operationId: createRecurringRide
@@ -1115,6 +1217,108 @@ components:
         - totalCompletedRides
         - totalPassengersCarried
         - completedRides
+
+    BundleClaim:
+      type: object
+      properties:
+        id:
+          type: integer
+        instructorId:
+          type: integer
+        bookingId:
+          type: integer
+        dealType:
+          type: string
+          enum: [carpool_bundle, rider_bundle]
+        studentName:
+          type: string
+        studentContact:
+          type: string
+        discountPercent:
+          type: integer
+        discountCode:
+          type: string
+        status:
+          type: string
+          enum: [pending, verified, used]
+        createdAt:
+          type: string
+      required:
+        - id
+        - instructorId
+        - bookingId
+        - dealType
+        - studentName
+        - studentContact
+        - discountPercent
+        - discountCode
+        - status
+        - createdAt
+
+    BundleClaimBooking:
+      type: object
+      properties:
+        id:
+          type: integer
+        passengerName:
+          type: string
+        passengerContact:
+          type: string
+        status:
+          type: string
+        destination:
+          type: string
+          nullable: true
+        departureDate:
+          type: string
+          nullable: true
+      required:
+        - id
+        - passengerName
+        - passengerContact
+        - status
+
+    BundleClaimInstructor:
+      type: object
+      properties:
+        name:
+          type: string
+        contact:
+          type: string
+      required:
+        - name
+        - contact
+
+    BundleClaimWithDetails:
+      allOf:
+        - $ref: "#/components/schemas/BundleClaim"
+        - type: object
+          properties:
+            instructor:
+              $ref: "#/components/schemas/BundleClaimInstructor"
+            booking:
+              $ref: "#/components/schemas/BundleClaimBooking"
+
+    CreateBundleClaimBody:
+      type: object
+      properties:
+        instructorId:
+          type: integer
+        bookingId:
+          type: integer
+        dealType:
+          type: string
+          enum: [carpool_bundle, rider_bundle]
+        studentName:
+          type: string
+        studentContact:
+          type: string
+      required:
+        - instructorId
+        - bookingId
+        - dealType
+        - studentName
+        - studentContact
 
     GearListing:
       type: object

@@ -4,3 +4,4 @@ export * from "./reviews";
 export * from "./recurring-groups";
 export * from "./gear-listings";
 export * from "./instructors";
+export * from "./bundle-claims";
