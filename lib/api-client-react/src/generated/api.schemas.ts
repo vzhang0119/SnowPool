@@ -359,6 +359,10 @@ export interface Instructor {
   pricePerHour: number;
   yearsExperience: number;
   certifications?: string | null;
+  /** % discount on lesson when student also books instructor's carpool ride */
+  carpoolBundleDiscount?: number | null;
+  /** % discount on lesson when student provides a carpool seat to the instructor */
+  riderBundleDiscount?: number | null;
   createdAt: string;
 }
 
@@ -384,6 +388,18 @@ export interface CreateInstructorBody {
   /** @minimum 0 */
   yearsExperience: number;
   certifications?: string | null;
+  /**
+   * % discount when student books instructor's carpool + lesson
+   * @minimum 1
+   * @maximum 100
+   */
+  carpoolBundleDiscount?: number | null;
+  /**
+   * % discount when student provides carpool to instructor
+   * @minimum 1
+   * @maximum 100
+   */
+  riderBundleDiscount?: number | null;
 }
 
 export interface RidesSummary {

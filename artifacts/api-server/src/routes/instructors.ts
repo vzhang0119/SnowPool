@@ -17,6 +17,8 @@ const CreateInstructorBody = z.object({
   pricePerHour: z.number().min(0),
   yearsExperience: z.number().int().min(0),
   certifications: z.string().optional().nullable(),
+  carpoolBundleDiscount: z.number().int().min(1).max(100).optional().nullable(),
+  riderBundleDiscount: z.number().int().min(1).max(100).optional().nullable(),
 });
 
 const ListInstructorsQuery = z.object({
@@ -38,6 +40,8 @@ function formatInstructor(i: import("@workspace/db").Instructor) {
     pricePerHour: Number(i.pricePerHour),
     yearsExperience: i.yearsExperience,
     certifications: i.certifications ?? null,
+    carpoolBundleDiscount: i.carpoolBundleDiscount ?? null,
+    riderBundleDiscount: i.riderBundleDiscount ?? null,
     createdAt: i.createdAt.toISOString(),
   };
 }
@@ -92,6 +96,8 @@ router.post("/instructors", async (req, res) => {
         pricePerHour: String(data.pricePerHour),
         yearsExperience: data.yearsExperience,
         certifications: data.certifications ?? null,
+        carpoolBundleDiscount: data.carpoolBundleDiscount ?? null,
+        riderBundleDiscount: data.riderBundleDiscount ?? null,
       })
       .returning();
     res.status(201).json(formatInstructor(instructor));

@@ -12,6 +12,8 @@ export const instructorsTable = pgTable("instructors", {
   pricePerHour: numeric("price_per_hour", { precision: 8, scale: 2 }).notNull(),
   yearsExperience: integer("years_experience").notNull(),
   certifications: text("certifications"),
+  carpoolBundleDiscount: integer("carpool_bundle_discount"),
+  riderBundleDiscount: integer("rider_bundle_discount"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

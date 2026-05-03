@@ -458,6 +458,18 @@ export const ListInstructorsResponseItem = zod.object({
   pricePerHour: zod.number(),
   yearsExperience: zod.number(),
   certifications: zod.string().nullish(),
+  carpoolBundleDiscount: zod
+    .number()
+    .nullish()
+    .describe(
+      "% discount on lesson when student also books instructor's carpool ride",
+    ),
+  riderBundleDiscount: zod
+    .number()
+    .nullish()
+    .describe(
+      "% discount on lesson when student provides a carpool seat to the instructor",
+    ),
   createdAt: zod.string(),
 });
 export const ListInstructorsResponse = zod.array(ListInstructorsResponseItem);
@@ -468,6 +480,10 @@ export const ListInstructorsResponse = zod.array(ListInstructorsResponseItem);
 export const createInstructorBodyPricePerHourMin = 0;
 
 export const createInstructorBodyYearsExperienceMin = 0;
+
+export const createInstructorBodyCarpoolBundleDiscountMax = 100;
+
+export const createInstructorBodyRiderBundleDiscountMax = 100;
 
 export const CreateInstructorBody = zod.object({
   name: zod.string(),
@@ -480,6 +496,18 @@ export const CreateInstructorBody = zod.object({
   pricePerHour: zod.number().min(createInstructorBodyPricePerHourMin),
   yearsExperience: zod.number().min(createInstructorBodyYearsExperienceMin),
   certifications: zod.string().nullish(),
+  carpoolBundleDiscount: zod
+    .number()
+    .min(1)
+    .max(createInstructorBodyCarpoolBundleDiscountMax)
+    .nullish()
+    .describe("% discount when student books instructor's carpool + lesson"),
+  riderBundleDiscount: zod
+    .number()
+    .min(1)
+    .max(createInstructorBodyRiderBundleDiscountMax)
+    .nullish()
+    .describe("% discount when student provides carpool to instructor"),
 });
 
 /**

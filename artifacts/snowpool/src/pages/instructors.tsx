@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Star, GraduationCap, MapPin, Globe, Clock, PlusCircle, Phone, Award, ChevronDown, X, SlidersHorizontal } from "lucide-react";
+import { Star, GraduationCap, MapPin, Globe, Clock, PlusCircle, Phone, Award, ChevronDown, X, SlidersHorizontal, Car, Users, Tag, Percent } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -14,7 +14,7 @@ import { PageWrapper } from "@/components/layout/page-wrapper";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 
 const GTA_RESORTS = [
@@ -69,6 +70,8 @@ const formSchema = z.object({
   pricePerHour: z.coerce.number().min(0, "Price is required"),
   yearsExperience: z.coerce.number().int().min(0, "Years of experience is required"),
   certifications: z.string().optional(),
+  carpoolBundleDiscount: z.coerce.number().int().min(1).max(100).optional().nullable(),
+  riderBundleDiscount: z.coerce.number().int().min(1).max(100).optional().nullable(),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -79,6 +82,7 @@ export default function InstructorFinder() {
   const [filterSkill, setFilterSkill] = useState<string>("all");
   const [filterResort, setFilterResort] = useState<string>("all");
   const [filterLang, setFilterLang] = useState<string>("all");
+  const [filterBundle, setFilterBundle] = useState<boolean>(false);
 
   const params = {
     skillLevel: filterSkill !== "all" ? filterSkill : undefined,
@@ -86,9 +90,13 @@ export default function InstructorFinder() {
     language: filterLang !== "all" ? filterLang : undefined,
   };
 
-  const { data: instructors, isLoading } = useListInstructors(params, {
+  const { data: allInstructors, isLoading } = useListInstructors(params, {
     query: { queryKey: getListInstructorsQueryKey(params) },
   });
+
+  const instructors = filterBundle
+    ? allInstructors?.filter(i => i.carpoolBundleDiscount != null || i.riderBundleDiscount != null)
+    : allInstructors;
 
   const createMutation = useCreateInstructor({
     mutation: {
@@ -115,6 +123,8 @@ export default function InstructorFinder() {
       pricePerHour: 60,
       yearsExperience: 1,
       certifications: "",
+      carpoolBundleDiscount: null,
+      riderBundleDiscount: null,
     },
   });
 
@@ -123,16 +133,19 @@ export default function InstructorFinder() {
       data: {
         ...data,
         certifications: data.certifications || null,
+        carpoolBundleDiscount: data.carpoolBundleDiscount ?? null,
+        riderBundleDiscount: data.riderBundleDiscount ?? null,
       },
     });
   }
 
-  const hasFilters = filterSkill !== "all" || filterResort !== "all" || filterLang !== "all";
+  const hasFilters = filterSkill !== "all" || filterResort !== "all" || filterLang !== "all" || filterBundle;
 
   function clearFilters() {
     setFilterSkill("all");
     setFilterResort("all");
     setFilterLang("all");
+    setFilterBundle(false);
   }
 
   return (
@@ -150,8 +163,19 @@ export default function InstructorFinder() {
               </div>
               <h1 className="text-4xl font-bold mb-2">GTA Snowboard Instructors</h1>
               <p className="text-violet-100/70 text-lg max-w-xl">
-                Connect with experienced coaches around the GTA — from first-timers to park & powder specialists.
+                Connect with experienced coaches around the GTA. Save more with carpool + lesson bundle deals.
               </p>
+              {/* Bundle deal explainer */}
+              <div className="flex flex-wrap gap-3 mt-5">
+                <div className="flex items-center gap-2 bg-white/10 rounded-xl px-4 py-2 text-sm">
+                  <Car className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span><span className="font-semibold text-emerald-300">Ride + Lesson bundle</span> — take the instructor's carpool &amp; get a lesson discount</span>
+                </div>
+                <div className="flex items-center gap-2 bg-white/10 rounded-xl px-4 py-2 text-sm">
+                  <Users className="w-4 h-4 text-sky-400 shrink-0" />
+                  <span><span className="font-semibold text-sky-300">Give a ride</span> — drive the instructor to the hill &amp; save on your lesson</span>
+                </div>
+              </div>
             </div>
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
@@ -198,7 +222,7 @@ export default function InstructorFinder() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField control={form.control} name="pricePerHour" render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Rate ($/hour)</FormLabel>
+                          <FormLabel>Regular Rate ($/hour)</FormLabel>
                           <FormControl><Input type="number" min="0" placeholder="60" {...field} /></FormControl>
                           <FormMessage />
                         </FormItem>
@@ -219,6 +243,62 @@ export default function InstructorFinder() {
                         <FormMessage />
                       </FormItem>
                     )} />
+
+                    {/* Bundle Deals */}
+                    <div className="rounded-xl border-2 border-dashed border-emerald-200 bg-emerald-50/50 p-4 space-y-4">
+                      <div className="flex items-center gap-2">
+                        <Tag className="w-4 h-4 text-emerald-600" />
+                        <p className="font-semibold text-emerald-800 text-sm">Bundle Deals (optional)</p>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <FormField control={form.control} name="carpoolBundleDiscount" render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-emerald-700 flex items-center gap-1.5">
+                              <Car className="w-3.5 h-3.5" />
+                              Carpool + Lesson Discount (%)
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min="1"
+                                max="100"
+                                placeholder="e.g. 15"
+                                {...field}
+                                value={field.value ?? ""}
+                                onChange={e => field.onChange(e.target.value === "" ? null : Number(e.target.value))}
+                              />
+                            </FormControl>
+                            <FormDescription className="text-xs">
+                              % off when student books your carpool ride + lesson together
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )} />
+                        <FormField control={form.control} name="riderBundleDiscount" render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sky-700 flex items-center gap-1.5">
+                              <Users className="w-3.5 h-3.5" />
+                              Student Drives Me Discount (%)
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min="1"
+                                max="100"
+                                placeholder="e.g. 10"
+                                {...field}
+                                value={field.value ?? ""}
+                                onChange={e => field.onChange(e.target.value === "" ? null : Number(e.target.value))}
+                              />
+                            </FormControl>
+                            <FormDescription className="text-xs">
+                              % off when the student provides a carpool seat to you
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )} />
+                      </div>
+                    </div>
 
                     {/* Skill Levels */}
                     <FormField control={form.control} name="skillLevels" render={() => (
@@ -375,9 +455,21 @@ export default function InstructorFinder() {
             </SelectContent>
           </Select>
 
+          <button
+            onClick={() => setFilterBundle(!filterBundle)}
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
+              filterBundle
+                ? "bg-emerald-500 text-white border-emerald-500"
+                : "border-border text-muted-foreground hover:border-emerald-400 bg-background"
+            }`}
+          >
+            <Tag className="w-3 h-3" />
+            Bundle Deals Only
+          </button>
+
           {hasFilters && (
             <button onClick={clearFilters} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground ml-auto">
-              <X className="w-3 h-3" /> Clear filters
+              <X className="w-3 h-3" /> Clear
             </button>
           )}
         </div>
@@ -417,31 +509,44 @@ export default function InstructorFinder() {
   );
 }
 
+function BundleBadge({ icon, label, discount, colorClass }: { icon: React.ReactNode; label: string; discount: number; colorClass: string }) {
+  return (
+    <div className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 ${colorClass}`}>
+      <div className="mt-0.5 shrink-0">{icon}</div>
+      <div>
+        <div className="flex items-center gap-1.5">
+          <span className="font-bold text-lg leading-none">{discount}% off</span>
+        </div>
+        <p className="text-xs mt-0.5 opacity-80 leading-snug">{label}</p>
+      </div>
+    </div>
+  );
+}
+
 function InstructorCard({ instructor }: { instructor: Instructor }) {
   const [expanded, setExpanded] = useState(false);
+  const hasBundle = instructor.carpoolBundleDiscount != null || instructor.riderBundleDiscount != null;
 
   return (
-    <Card className="overflow-hidden border-border/60 shadow-sm hover:shadow-md transition-shadow">
-      <div className="h-1.5 bg-gradient-to-r from-violet-500 to-indigo-400" />
+    <Card className={`overflow-hidden border-border/60 shadow-sm hover:shadow-md transition-shadow ${hasBundle ? "ring-1 ring-emerald-200" : ""}`}>
+      <div className={`h-1.5 ${hasBundle ? "bg-gradient-to-r from-emerald-400 via-violet-500 to-indigo-400" : "bg-gradient-to-r from-violet-500 to-indigo-400"}`} />
       <CardContent className="p-6">
-        <div className="flex items-start justify-between gap-4 mb-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-violet-500 to-indigo-500 flex items-center justify-center text-white font-bold text-lg shrink-0">
-                {instructor.name.charAt(0).toUpperCase()}
-              </div>
-              <div>
-                <h3 className="font-bold text-lg leading-tight">{instructor.name}</h3>
-                <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <Clock className="w-3 h-3" />
-                  {instructor.yearsExperience} yr{instructor.yearsExperience !== 1 ? "s" : ""} experience
-                </div>
+        <div className="flex items-start justify-between gap-4 mb-3">
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            <div className="w-11 h-11 rounded-full bg-gradient-to-br from-violet-500 to-indigo-500 flex items-center justify-center text-white font-bold text-lg shrink-0">
+              {instructor.name.charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0">
+              <h3 className="font-bold text-lg leading-tight truncate">{instructor.name}</h3>
+              <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                <Clock className="w-3 h-3" />
+                {instructor.yearsExperience} yr{instructor.yearsExperience !== 1 ? "s" : ""} experience
               </div>
             </div>
           </div>
           <div className="text-right shrink-0">
             <div className="text-2xl font-bold text-violet-600">${instructor.pricePerHour}</div>
-            <div className="text-xs text-muted-foreground">per hour</div>
+            <div className="text-xs text-muted-foreground">/hour</div>
           </div>
         </div>
 
@@ -455,7 +560,7 @@ function InstructorCard({ instructor }: { instructor: Instructor }) {
         </div>
 
         {/* Bio */}
-        <p className={`text-sm text-muted-foreground mb-4 ${expanded ? "" : "line-clamp-2"}`}>{instructor.bio}</p>
+        <p className={`text-sm text-muted-foreground mb-2 ${expanded ? "" : "line-clamp-2"}`}>{instructor.bio}</p>
         {instructor.bio.length > 120 && (
           <button onClick={() => setExpanded(!expanded)} className="text-xs text-violet-600 hover:underline flex items-center gap-1 mb-3">
             {expanded ? "Show less" : "Read more"}
@@ -464,7 +569,7 @@ function InstructorCard({ instructor }: { instructor: Instructor }) {
         )}
 
         {/* Specialties */}
-        <div className="flex flex-wrap gap-1.5 mb-4">
+        <div className="flex flex-wrap gap-1.5 mb-3">
           {instructor.specialties.map(s => (
             <Badge key={s} variant="secondary" className="text-[11px]">{s}</Badge>
           ))}
@@ -472,13 +577,48 @@ function InstructorCard({ instructor }: { instructor: Instructor }) {
 
         {/* Certifications */}
         {instructor.certifications && (
-          <div className="flex items-center gap-1.5 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-4">
+          <div className="flex items-center gap-1.5 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-3">
             <Award className="w-3.5 h-3.5 shrink-0" />
             {instructor.certifications}
           </div>
         )}
 
-        <div className="border-t pt-4 grid grid-cols-1 gap-2 text-xs text-muted-foreground">
+        {/* Bundle deals section */}
+        {hasBundle && (
+          <>
+            <Separator className="my-3" />
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                <Tag className="w-3 h-3 text-emerald-500" />
+                Bundle Deals
+              </p>
+              <div className="grid grid-cols-1 gap-2">
+                {instructor.carpoolBundleDiscount != null && (
+                  <BundleBadge
+                    icon={<Car className="w-4 h-4 text-emerald-600" />}
+                    label={`Book my carpool + lesson together and save ${instructor.carpoolBundleDiscount}% on your lesson`}
+                    discount={instructor.carpoolBundleDiscount}
+                    colorClass="bg-emerald-50 border-emerald-200 text-emerald-800"
+                  />
+                )}
+                {instructor.riderBundleDiscount != null && (
+                  <BundleBadge
+                    icon={<Users className="w-4 h-4 text-sky-600" />}
+                    label={`Give me a carpool seat to the mountain and get ${instructor.riderBundleDiscount}% off your lesson`}
+                    discount={instructor.riderBundleDiscount}
+                    colorClass="bg-sky-50 border-sky-200 text-sky-800"
+                  />
+                )}
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Contact the instructor to arrange your bundle deal.
+              </p>
+            </div>
+          </>
+        )}
+
+        <Separator className="my-3" />
+        <div className="grid grid-cols-1 gap-1.5 text-xs text-muted-foreground">
           <div className="flex items-start gap-1.5">
             <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5 text-violet-500" />
             <span>{instructor.resorts.join(", ")}</span>
@@ -487,7 +627,7 @@ function InstructorCard({ instructor }: { instructor: Instructor }) {
             <Globe className="w-3.5 h-3.5 shrink-0 text-violet-500" />
             <span>{instructor.languages.join(", ")}</span>
           </div>
-          <div className="flex items-center gap-1.5 mt-1">
+          <div className="flex items-center gap-1.5 mt-0.5">
             <Phone className="w-3.5 h-3.5 shrink-0 text-violet-500" />
             <span className="font-medium text-foreground">{instructor.contact}</span>
           </div>

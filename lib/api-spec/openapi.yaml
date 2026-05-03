@@ -1229,6 +1229,14 @@ components:
         certifications:
           type: string
           nullable: true
+        carpoolBundleDiscount:
+          type: integer
+          nullable: true
+          description: "% discount on lesson when student also books instructor's carpool ride"
+        riderBundleDiscount:
+          type: integer
+          nullable: true
+          description: "% discount on lesson when student provides a carpool seat to the instructor"
         createdAt:
           type: string
       required:
@@ -1279,6 +1287,18 @@ components:
         certifications:
           type: string
           nullable: true
+        carpoolBundleDiscount:
+          type: integer
+          minimum: 1
+          maximum: 100
+          nullable: true
+          description: "% discount when student books instructor's carpool + lesson"
+        riderBundleDiscount:
+          type: integer
+          minimum: 1
+          maximum: 100
+          nullable: true
+          description: "% discount when student provides carpool to instructor"
       required:
         - name
         - contact
