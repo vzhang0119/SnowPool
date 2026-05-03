@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { bundleClaimsTable, instructorsTable, bookingsTable, ridesTable } from "@workspace/db";
-import { eq, and } from "drizzle-orm";
+import { eq, and, inArray } from "drizzle-orm";
 import { z } from "zod";
 
 const router: IRouter = Router();
@@ -38,6 +38,71 @@ function formatClaim(c: import("@workspace/db").BundleClaim) {
     createdAt: c.createdAt.toISOString(),
   };
 }
+
+router.get("/bundle-claims", async (req, res) => {
+  try {
+    const raw = typeof req.query.bookingIds === "string" ? req.query.bookingIds : "";
+    const ids = raw.split(",").map(s => parseInt(s.trim(), 10)).filter(n => !isNaN(n) && n > 0);
+
+    if (ids.length === 0) {
+      res.json([]);
+      return;
+    }
+
+    const claims = await db
+      .select()
+      .from(bundleClaimsTable)
+      .where(inArray(bundleClaimsTable.bookingId, ids))
+      .orderBy(bundleClaimsTable.createdAt);
+
+    const enriched = await Promise.all(
+      claims.map(async (claim) => {
+        const [instructor] = await db
+          .select({ name: instructorsTable.name, contact: instructorsTable.contact })
+          .from(instructorsTable)
+          .where(eq(instructorsTable.id, claim.instructorId));
+
+        const [booking] = await db
+          .select({
+            id: bookingsTable.id,
+            passengerName: bookingsTable.passengerName,
+            passengerContact: bookingsTable.passengerContact,
+            status: bookingsTable.status,
+            rideId: bookingsTable.rideId,
+          })
+          .from(bookingsTable)
+          .where(eq(bookingsTable.id, claim.bookingId));
+
+        const [ride] = booking
+          ? await db
+              .select({ destination: ridesTable.destination, departureDate: ridesTable.departureDate })
+              .from(ridesTable)
+              .where(eq(ridesTable.id, booking.rideId))
+          : [null];
+
+        return {
+          ...formatClaim(claim),
+          instructor: instructor ? { name: instructor.name, contact: instructor.contact } : null,
+          booking: booking
+            ? {
+                id: booking.id,
+                passengerName: booking.passengerName,
+                passengerContact: booking.passengerContact,
+                status: booking.status,
+                destination: ride?.destination ?? null,
+                departureDate: ride?.departureDate ?? null,
+              }
+            : null,
+        };
+      })
+    );
+
+    res.json(enriched);
+  } catch (err) {
+    req.log.error({ err }, "Failed to list bundle claims by bookings");
+    res.status(500).json({ error: "Failed to list bundle claims" });
+  }
+});
 
 router.post("/bundle-claims", async (req, res) => {
   try {

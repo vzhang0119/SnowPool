@@ -542,6 +542,13 @@ export type ListInstructorsParams = {
   language?: string;
 };
 
+export type ListBundleClaimsByBookingsParams = {
+  /**
+   * Comma-separated list of booking IDs
+   */
+  bookingIds: string;
+};
+
 export type ListDriverRecurringGroupsParams = {
   contact: string;
 };

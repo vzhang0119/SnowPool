@@ -37,6 +37,7 @@ import type {
   HealthStatus,
   Instructor,
   Intersection,
+  ListBundleClaimsByBookingsParams,
   ListDriverRecurringGroupsParams,
   ListGearListingsParams,
   ListInstructorsParams,
@@ -1789,6 +1790,112 @@ export const useCreateInstructor = <
 > => {
   return useMutation(getCreateInstructorMutationOptions(options));
 };
+
+/**
+ * @summary List bundle claims for a set of booking IDs
+ */
+export const getListBundleClaimsByBookingsUrl = (
+  params: ListBundleClaimsByBookingsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/bundle-claims?${stringifiedParams}`
+    : `/api/bundle-claims`;
+};
+
+export const listBundleClaimsByBookings = async (
+  params: ListBundleClaimsByBookingsParams,
+  options?: RequestInit,
+): Promise<BundleClaimWithDetails[]> => {
+  return customFetch<BundleClaimWithDetails[]>(
+    getListBundleClaimsByBookingsUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListBundleClaimsByBookingsQueryKey = (
+  params?: ListBundleClaimsByBookingsParams,
+) => {
+  return [`/api/bundle-claims`, ...(params ? [params] : [])] as const;
+};
+
+export const getListBundleClaimsByBookingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listBundleClaimsByBookings>>,
+  TError = ErrorType<unknown>,
+>(
+  params: ListBundleClaimsByBookingsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listBundleClaimsByBookings>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListBundleClaimsByBookingsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listBundleClaimsByBookings>>
+  > = ({ signal }) =>
+    listBundleClaimsByBookings(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listBundleClaimsByBookings>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListBundleClaimsByBookingsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listBundleClaimsByBookings>>
+>;
+export type ListBundleClaimsByBookingsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List bundle claims for a set of booking IDs
+ */
+
+export function useListBundleClaimsByBookings<
+  TData = Awaited<ReturnType<typeof listBundleClaimsByBookings>>,
+  TError = ErrorType<unknown>,
+>(
+  params: ListBundleClaimsByBookingsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listBundleClaimsByBookings>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListBundleClaimsByBookingsQueryOptions(
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Claim a bundle deal discount

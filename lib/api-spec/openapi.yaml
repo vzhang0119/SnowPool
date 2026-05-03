@@ -494,6 +494,26 @@ paths:
                 $ref: "#/components/schemas/Instructor"
 
   /bundle-claims:
+    get:
+      operationId: listBundleClaimsByBookings
+      tags: [instructors]
+      summary: List bundle claims for a set of booking IDs
+      parameters:
+        - name: bookingIds
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Comma-separated list of booking IDs
+      responses:
+        "200":
+          description: List of claims
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BundleClaimWithDetails"
     post:
       operationId: createBundleClaim
       tags: [instructors]

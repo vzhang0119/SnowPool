@@ -511,6 +511,52 @@ export const CreateInstructorBody = zod.object({
 });
 
 /**
+ * @summary List bundle claims for a set of booking IDs
+ */
+export const ListBundleClaimsByBookingsQueryParams = zod.object({
+  bookingIds: zod.coerce
+    .string()
+    .describe("Comma-separated list of booking IDs"),
+});
+
+export const ListBundleClaimsByBookingsResponseItem = zod
+  .object({
+    id: zod.number(),
+    instructorId: zod.number(),
+    bookingId: zod.number(),
+    dealType: zod.enum(["carpool_bundle", "rider_bundle"]),
+    studentName: zod.string(),
+    studentContact: zod.string(),
+    discountPercent: zod.number(),
+    discountCode: zod.string(),
+    status: zod.enum(["pending", "verified", "used"]),
+    createdAt: zod.string(),
+  })
+  .and(
+    zod.object({
+      instructor: zod
+        .object({
+          name: zod.string(),
+          contact: zod.string(),
+        })
+        .optional(),
+      booking: zod
+        .object({
+          id: zod.number(),
+          passengerName: zod.string(),
+          passengerContact: zod.string(),
+          status: zod.string(),
+          destination: zod.string().nullish(),
+          departureDate: zod.string().nullish(),
+        })
+        .optional(),
+    }),
+  );
+export const ListBundleClaimsByBookingsResponse = zod.array(
+  ListBundleClaimsByBookingsResponseItem,
+);
+
+/**
  * @summary Claim a bundle deal discount
  */
 export const CreateBundleClaimBody = zod.object({
