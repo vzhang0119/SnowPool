@@ -179,6 +179,26 @@ export interface RideReviewsResponse {
   reviews: Review[];
 }
 
+export interface DriverCompletedRide {
+  id: number;
+  destination: string;
+  departureDate: string;
+  departureTime: string;
+  pickupIntersection: string;
+  totalPassengers: number;
+  reviews: Review[];
+}
+
+export interface DriverProfileResponse {
+  driverName: string;
+  driverContact: string;
+  averageRating: number | null;
+  totalReviews: number;
+  totalCompletedRides: number;
+  totalPassengersCarried: number;
+  completedRides: DriverCompletedRide[];
+}
+
 export interface RidesSummary {
   totalRides: number;
   openRides: number;
@@ -216,6 +236,13 @@ export const ListRidesStatus = {
 export type LookupBookingsParams = {
   /**
    * Passenger contact info (phone or email)
+   */
+  contact: string;
+};
+
+export type GetDriverProfileParams = {
+  /**
+   * Driver's contact info (phone/IG handle)
    */
   contact: string;
 };

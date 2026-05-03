@@ -355,6 +355,52 @@ export const CreateReviewBody = zod.object({
 });
 
 /**
+ * @summary Get a driver's public profile with completed rides and reviews
+ */
+export const GetDriverProfileQueryParams = zod.object({
+  contact: zod.coerce
+    .string()
+    .describe("Driver's contact info (phone\/IG handle)"),
+});
+
+export const getDriverProfileResponseCompletedRidesItemReviewsItemRatingMax = 5;
+
+export const GetDriverProfileResponse = zod.object({
+  driverName: zod.string(),
+  driverContact: zod.string(),
+  averageRating: zod.number().nullable(),
+  totalReviews: zod.number(),
+  totalCompletedRides: zod.number(),
+  totalPassengersCarried: zod.number(),
+  completedRides: zod.array(
+    zod.object({
+      id: zod.number(),
+      destination: zod.string(),
+      departureDate: zod.string(),
+      departureTime: zod.string(),
+      pickupIntersection: zod.string(),
+      totalPassengers: zod.number(),
+      reviews: zod.array(
+        zod.object({
+          id: zod.number(),
+          rideId: zod.number(),
+          bookingId: zod.number(),
+          passengerName: zod.string(),
+          rating: zod
+            .number()
+            .min(1)
+            .max(
+              getDriverProfileResponseCompletedRidesItemReviewsItemRatingMax,
+            ),
+          reviewText: zod.string().nullish(),
+          createdAt: zod.string(),
+        }),
+      ),
+    }),
+  ),
+});
+
+/**
  * @summary List major GTA pickup intersections
  */
 export const ListIntersectionsResponseItem = zod.object({

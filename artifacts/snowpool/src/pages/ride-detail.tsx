@@ -261,7 +261,11 @@ export default function RideDetail() {
                   </div>
                   <div>
                     <h3 className="font-semibold text-foreground">Driver Info</h3>
-                    <p className="text-foreground">{ride.driverName}</p>
+                    <Link href={`/driver-profile?driver=${encodeURIComponent(ride.driverContact)}`}>
+                      <span className="text-foreground hover:text-primary hover:underline cursor-pointer font-medium transition-colors">
+                        {ride.driverName}
+                      </span>
+                    </Link>
                     <p className="text-sm text-muted-foreground">Vehicle: {ride.vehicleDescription}</p>
                   </div>
                 </div>

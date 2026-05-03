@@ -373,6 +373,32 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /driver-profile:
+    get:
+      operationId: getDriverProfile
+      tags: [rides]
+      summary: Get a driver's public profile with completed rides and reviews
+      parameters:
+        - name: contact
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Driver's contact info (phone/IG handle)
+      responses:
+        "200":
+          description: Driver profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DriverProfileResponse"
+        "404":
+          description: No rides found for this driver
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /intersections:
     get:
       operationId: listIntersections
@@ -685,6 +711,63 @@ components:
         - averageRating
         - totalReviews
         - reviews
+
+    DriverCompletedRide:
+      type: object
+      properties:
+        id:
+          type: integer
+        destination:
+          type: string
+        departureDate:
+          type: string
+        departureTime:
+          type: string
+        pickupIntersection:
+          type: string
+        totalPassengers:
+          type: integer
+        reviews:
+          type: array
+          items:
+            $ref: "#/components/schemas/Review"
+      required:
+        - id
+        - destination
+        - departureDate
+        - departureTime
+        - pickupIntersection
+        - totalPassengers
+        - reviews
+
+    DriverProfileResponse:
+      type: object
+      properties:
+        driverName:
+          type: string
+        driverContact:
+          type: string
+        averageRating:
+          type: number
+          nullable: true
+        totalReviews:
+          type: integer
+        totalCompletedRides:
+          type: integer
+        totalPassengersCarried:
+          type: integer
+        completedRides:
+          type: array
+          items:
+            $ref: "#/components/schemas/DriverCompletedRide"
+      required:
+        - driverName
+        - driverContact
+        - averageRating
+        - totalReviews
+        - totalCompletedRides
+        - totalPassengersCarried
+        - completedRides
 
     RidesSummary:
       type: object

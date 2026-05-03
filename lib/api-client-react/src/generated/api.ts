@@ -22,7 +22,9 @@ import type {
   CreateBookingBody,
   CreateReviewBody,
   CreateRideBody,
+  DriverProfileResponse,
   ErrorResponse,
+  GetDriverProfileParams,
   HealthStatus,
   Intersection,
   ListRidesParams,
@@ -1325,6 +1327,103 @@ export const useCreateReview = <
 > => {
   return useMutation(getCreateReviewMutationOptions(options));
 };
+
+/**
+ * @summary Get a driver's public profile with completed rides and reviews
+ */
+export const getGetDriverProfileUrl = (params: GetDriverProfileParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/driver-profile?${stringifiedParams}`
+    : `/api/driver-profile`;
+};
+
+export const getDriverProfile = async (
+  params: GetDriverProfileParams,
+  options?: RequestInit,
+): Promise<DriverProfileResponse> => {
+  return customFetch<DriverProfileResponse>(getGetDriverProfileUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetDriverProfileQueryKey = (
+  params?: GetDriverProfileParams,
+) => {
+  return [`/api/driver-profile`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetDriverProfileQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDriverProfile>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: GetDriverProfileParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDriverProfile>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetDriverProfileQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getDriverProfile>>
+  > = ({ signal }) => getDriverProfile(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDriverProfile>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetDriverProfileQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDriverProfile>>
+>;
+export type GetDriverProfileQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get a driver's public profile with completed rides and reviews
+ */
+
+export function useGetDriverProfile<
+  TData = Awaited<ReturnType<typeof getDriverProfile>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: GetDriverProfileParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDriverProfile>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetDriverProfileQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary List major GTA pickup intersections

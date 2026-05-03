@@ -7,6 +7,7 @@ import DriverDashboard from "@/pages/driver";
 import RideDetail from "@/pages/ride-detail";
 import TripTracker from "@/pages/trips";
 import MyBookings from "@/pages/my-bookings";
+import DriverProfile from "@/pages/driver-profile";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -26,6 +27,7 @@ function Router() {
       <Route path="/trips" component={TripTracker} />
       <Route path="/my-bookings" component={MyBookings} />
       <Route path="/rides/:rideId" component={RideDetail} />
+      <Route path="/driver-profile" component={DriverProfile} />
       <Route component={NotFound} />
     </Switch>
   );
