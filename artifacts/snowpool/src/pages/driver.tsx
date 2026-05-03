@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { Link } from "wouter";
 import { format, addWeeks } from "date-fns";
-import { MapPin, Users, Car, Calendar, PlusCircle, CheckCircle2, XCircle, RefreshCw, Repeat, ChevronRight, LogOut, ShieldCheck } from "lucide-react";
+import { MapPin, Users, Car, Calendar, PlusCircle, CheckCircle2, XCircle, RefreshCw, Repeat, ChevronRight, LogOut, ShieldCheck, Star, Award, UserCircle2, ExternalLink } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -14,12 +15,16 @@ import {
   useCancelRecurringGroup,
   useListRideBookings,
   useUpdateBooking,
+  useGetDriverProfile,
   getListRidesQueryKey,
   getListRideBookingsQueryKey,
   getGetRidesSummaryQueryKey,
   getListDriverRecurringGroupsQueryKey,
+  getGetDriverProfileQueryKey,
   BookingStatus,
   type RecurringGroupWithRides,
+  type DriverCompletedRide,
+  type Review,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { PageWrapper } from "@/components/layout/page-wrapper";
@@ -385,7 +390,7 @@ function DriverContent({ contact, onSignOut }: { contact: string; onSignOut: () 
 
       {/* Rides tabs */}
       <Tabs defaultValue="all" className="w-full">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <h2 className="text-2xl font-bold">Your Posted Rides</h2>
           <TabsList>
             <TabsTrigger value="all">All Rides</TabsTrigger>
@@ -393,6 +398,9 @@ function DriverContent({ contact, onSignOut }: { contact: string; onSignOut: () 
             <TabsTrigger value="full">Full</TabsTrigger>
             <TabsTrigger value="recurring" className="flex items-center gap-1">
               <Repeat className="w-3.5 h-3.5" />Recurring
+            </TabsTrigger>
+            <TabsTrigger value="profile" className="flex items-center gap-1">
+              <UserCircle2 className="w-3.5 h-3.5" />My Profile
             </TabsTrigger>
           </TabsList>
         </div>
@@ -435,6 +443,10 @@ function DriverContent({ contact, onSignOut }: { contact: string; onSignOut: () 
             groups={recurringGroups}
             isLoading={isLoadingGroups}
           />
+        </TabsContent>
+
+        <TabsContent value="profile" className="mt-0">
+          <MyProfileTab contact={contact} />
         </TabsContent>
       </Tabs>
     </>
@@ -701,5 +713,186 @@ function DriverRideCard({ ride }: { ride: any }) {
         </div>
       </div>
     </Card>
+  );
+}
+
+// ─── My Profile Tab ───────────────────────────────────────────────────────────
+
+function StarRow({ rating, size = "sm" }: { rating: number; size?: "sm" | "lg" }) {
+  const cls = size === "lg" ? "w-6 h-6" : "w-4 h-4";
+  return (
+    <div className="flex items-center gap-0.5">
+      {[1, 2, 3, 4, 5].map(star => (
+        <Star
+          key={star}
+          className={`${cls} ${star <= rating ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/30"}`}
+        />
+      ))}
+    </div>
+  );
+}
+
+function anonymizeName(fullName: string) {
+  const parts = fullName.trim().split(" ");
+  if (parts.length === 1) return parts[0];
+  return `${parts[0]} ${parts[parts.length - 1][0]}.`;
+}
+
+function ProfileStatCard({ label, value, icon }: { label: string; value: string | number; icon: React.ReactNode }) {
+  return (
+    <div className="flex flex-col items-center justify-center bg-card border rounded-2xl p-5 shadow-sm text-center gap-2">
+      <div className="text-primary/70">{icon}</div>
+      <div className="text-3xl font-display font-bold">{value}</div>
+      <div className="text-sm text-muted-foreground">{label}</div>
+    </div>
+  );
+}
+
+function MyProfileTab({ contact }: { contact: string }) {
+  const { data: profile, isLoading, isError } = useGetDriverProfile(
+    { contact },
+    { query: { enabled: !!contact, queryKey: getGetDriverProfileQueryKey({ contact }) } }
+  );
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-40 w-full rounded-2xl" />
+        <div className="grid grid-cols-3 gap-4">
+          <Skeleton className="h-28 rounded-2xl" />
+          <Skeleton className="h-28 rounded-2xl" />
+          <Skeleton className="h-28 rounded-2xl" />
+        </div>
+        <Skeleton className="h-48 rounded-2xl" />
+      </div>
+    );
+  }
+
+  if (isError || !profile) {
+    return (
+      <div className="text-center py-20 bg-muted/30 rounded-xl border border-dashed">
+        <UserCircle2 className="w-12 h-12 mx-auto text-muted-foreground mb-4 opacity-40" />
+        <h3 className="text-xl font-bold mb-2">No profile yet</h3>
+        <p className="text-muted-foreground max-w-sm mx-auto">
+          Your public driver profile will appear here once you've completed your first ride and received a passenger review.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8">
+      {/* Hero card */}
+      <div className="bg-card border rounded-2xl p-8 shadow-sm flex flex-col sm:flex-row items-center sm:items-start gap-6">
+        <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+          <span className="text-3xl font-display font-bold text-primary">
+            {profile.driverName.charAt(0).toUpperCase()}
+          </span>
+        </div>
+        <div className="flex-1 text-center sm:text-left">
+          <h2 className="text-3xl font-display font-bold mb-1">{profile.driverName}</h2>
+          <div className="flex items-center justify-center sm:justify-start gap-2 mb-3">
+            {profile.averageRating !== null ? (
+              <>
+                <StarRow rating={Math.round(profile.averageRating)} size="lg" />
+                <span className="text-xl font-bold">{profile.averageRating.toFixed(1)}</span>
+                <span className="text-muted-foreground">
+                  ({profile.totalReviews} {profile.totalReviews === 1 ? "review" : "reviews"})
+                </span>
+              </>
+            ) : (
+              <span className="text-muted-foreground italic">No reviews yet</span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+            <Badge className="bg-primary/10 text-primary hover:bg-primary/20 px-3 py-1">
+              Verified Driver
+            </Badge>
+            <Link href={`/driver-profile?driver=${encodeURIComponent(contact)}`}>
+              <Button variant="outline" size="sm" className="gap-1.5 h-8 text-xs">
+                <ExternalLink className="w-3 h-3" />
+                View Public Profile
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-3 gap-4">
+        <ProfileStatCard label="Completed Trips" value={profile.totalCompletedRides} icon={<Award className="w-6 h-6" />} />
+        <ProfileStatCard label="Passengers Carried" value={profile.totalPassengersCarried} icon={<Users className="w-6 h-6" />} />
+        <ProfileStatCard label="Total Reviews" value={profile.totalReviews} icon={<Star className="w-6 h-6" />} />
+      </div>
+
+      {/* Trip history with reviews */}
+      <div>
+        <h3 className="text-xl font-bold mb-5">Trip History &amp; Reviews</h3>
+        {profile.completedRides.length === 0 ? (
+          <div className="bg-muted/30 border border-dashed rounded-xl p-10 text-center">
+            <Car className="w-10 h-10 mx-auto text-muted-foreground mb-3 opacity-40" />
+            <p className="text-muted-foreground">No completed trips yet.</p>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {profile.completedRides.map((ride: DriverCompletedRide) => (
+              <Card key={ride.id} className="border-primary/10 shadow-sm overflow-hidden">
+                <div className="bg-muted/30 border-b px-6 py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h4 className="font-bold text-lg">Ride to {ride.destination}</h4>
+                      <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground mt-1">
+                        <span className="flex items-center gap-1">
+                          <Calendar className="w-3.5 h-3.5" />
+                          {format(new Date(ride.departureDate), "MMM d, yyyy")} · {ride.departureTime}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <MapPin className="w-3.5 h-3.5" />
+                          {ride.pickupIntersection}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <Users className="w-3.5 h-3.5" />
+                          {ride.totalPassengers} {ride.totalPassengers === 1 ? "passenger" : "passengers"}
+                        </span>
+                      </div>
+                    </div>
+                    <Badge className="bg-green-100 text-green-700 hover:bg-green-100 shrink-0">Completed</Badge>
+                  </div>
+                </div>
+                <CardContent className="p-6">
+                  {ride.reviews.length === 0 ? (
+                    <p className="text-sm text-muted-foreground italic">No reviews for this trip yet.</p>
+                  ) : (
+                    <div className="space-y-5">
+                      {ride.reviews.map((review: Review) => (
+                        <div key={review.id} className="flex gap-4">
+                          <div className="w-9 h-9 rounded-full bg-muted flex items-center justify-center shrink-0 text-sm font-bold text-foreground">
+                            {review.passengerName.charAt(0).toUpperCase()}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                              <span className="font-semibold text-sm">{anonymizeName(review.passengerName)}</span>
+                              <div className="flex items-center gap-2">
+                                <StarRow rating={review.rating} />
+                                <span className="text-xs text-muted-foreground">
+                                  {format(new Date(review.createdAt), "MMM d, yyyy")}
+                                </span>
+                              </div>
+                            </div>
+                            {review.reviewText && (
+                              <p className="text-sm text-foreground/80 leading-relaxed">{review.reviewText}</p>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
