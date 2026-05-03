@@ -8,6 +8,38 @@
 import * as zod from "zod";
 
 /**
+ * @summary Request a one-time verification code
+ */
+export const RequestVerificationCodeBody = zod.object({
+  contact: zod.string(),
+});
+
+export const RequestVerificationCodeResponse = zod.object({
+  success: zod.boolean(),
+  devCode: zod
+    .string()
+    .optional()
+    .describe(
+      "Only present in dev mode — remove when real SMS\/email delivery is wired up",
+    ),
+  message: zod.string(),
+});
+
+/**
+ * @summary Verify a one-time code
+ */
+export const VerifyCodeBody = zod.object({
+  contact: zod.string(),
+  code: zod.string(),
+});
+
+export const VerifyCodeResponse = zod.object({
+  success: zod.boolean(),
+  contact: zod.string(),
+  verifiedAt: zod.string(),
+});
+
+/**
  * Returns server health status
  * @summary Health check
  */

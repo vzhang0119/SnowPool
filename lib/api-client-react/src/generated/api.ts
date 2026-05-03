@@ -45,6 +45,8 @@ import type {
   LookupBookingsParams,
   RecurringGroupWithRides,
   RecurringRideCreatedResponse,
+  RequestCodeBody,
+  RequestCodeResponse,
   Review,
   Ride,
   RideReviewsResponse,
@@ -53,6 +55,8 @@ import type {
   UpdateBookingBody,
   UpdateRideBody,
   UpdateTripStatusBody,
+  VerifyCodeBody,
+  VerifyCodeResponse,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -63,6 +67,178 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+/**
+ * @summary Request a one-time verification code
+ */
+export const getRequestVerificationCodeUrl = () => {
+  return `/api/auth/request-code`;
+};
+
+export const requestVerificationCode = async (
+  requestCodeBody: RequestCodeBody,
+  options?: RequestInit,
+): Promise<RequestCodeResponse> => {
+  return customFetch<RequestCodeResponse>(getRequestVerificationCodeUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(requestCodeBody),
+  });
+};
+
+export const getRequestVerificationCodeMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof requestVerificationCode>>,
+    TError,
+    { data: BodyType<RequestCodeBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof requestVerificationCode>>,
+  TError,
+  { data: BodyType<RequestCodeBody> },
+  TContext
+> => {
+  const mutationKey = ["requestVerificationCode"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof requestVerificationCode>>,
+    { data: BodyType<RequestCodeBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return requestVerificationCode(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RequestVerificationCodeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof requestVerificationCode>>
+>;
+export type RequestVerificationCodeMutationBody = BodyType<RequestCodeBody>;
+export type RequestVerificationCodeMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Request a one-time verification code
+ */
+export const useRequestVerificationCode = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof requestVerificationCode>>,
+    TError,
+    { data: BodyType<RequestCodeBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof requestVerificationCode>>,
+  TError,
+  { data: BodyType<RequestCodeBody> },
+  TContext
+> => {
+  return useMutation(getRequestVerificationCodeMutationOptions(options));
+};
+
+/**
+ * @summary Verify a one-time code
+ */
+export const getVerifyCodeUrl = () => {
+  return `/api/auth/verify-code`;
+};
+
+export const verifyCode = async (
+  verifyCodeBody: VerifyCodeBody,
+  options?: RequestInit,
+): Promise<VerifyCodeResponse> => {
+  return customFetch<VerifyCodeResponse>(getVerifyCodeUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(verifyCodeBody),
+  });
+};
+
+export const getVerifyCodeMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof verifyCode>>,
+    TError,
+    { data: BodyType<VerifyCodeBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof verifyCode>>,
+  TError,
+  { data: BodyType<VerifyCodeBody> },
+  TContext
+> => {
+  const mutationKey = ["verifyCode"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof verifyCode>>,
+    { data: BodyType<VerifyCodeBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return verifyCode(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type VerifyCodeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof verifyCode>>
+>;
+export type VerifyCodeMutationBody = BodyType<VerifyCodeBody>;
+export type VerifyCodeMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Verify a one-time code
+ */
+export const useVerifyCode = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof verifyCode>>,
+    TError,
+    { data: BodyType<VerifyCodeBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof verifyCode>>,
+  TError,
+  { data: BodyType<VerifyCodeBody> },
+  TContext
+> => {
+  return useMutation(getVerifyCodeMutationOptions(options));
+};
 
 /**
  * Returns server health status

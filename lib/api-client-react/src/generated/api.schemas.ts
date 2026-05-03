@@ -254,6 +254,28 @@ export interface DriverProfileResponse {
   completedRides: DriverCompletedRide[];
 }
 
+export interface RequestCodeBody {
+  contact: string;
+}
+
+export interface RequestCodeResponse {
+  success: boolean;
+  /** Only present in dev mode — remove when real SMS/email delivery is wired up */
+  devCode?: string;
+  message: string;
+}
+
+export interface VerifyCodeBody {
+  contact: string;
+  code: string;
+}
+
+export interface VerifyCodeResponse {
+  success: boolean;
+  contact: string;
+  verifiedAt: string;
+}
+
 export type BundleClaimDealType =
   (typeof BundleClaimDealType)[keyof typeof BundleClaimDealType];
 

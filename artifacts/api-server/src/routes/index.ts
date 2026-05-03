@@ -9,6 +9,7 @@ import recurringRidesRouter from "./recurring-rides";
 import { gearRouter } from "./gear";
 import { instructorsRouter } from "./instructors";
 import { bundleClaimsRouter } from "./bundle-claims";
+import { authRouter } from "./auth";
 
 const router: IRouter = Router();
 
@@ -22,5 +23,6 @@ router.use(recurringRidesRouter);
 router.use(gearRouter);
 router.use(instructorsRouter);
 router.use(bundleClaimsRouter);
+router.use(authRouter);
 
 export default router;

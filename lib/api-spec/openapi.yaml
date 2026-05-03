@@ -17,6 +17,62 @@ tags:
   - name: intersections
     description: GTA intersection pickup points
 paths:
+  /auth/request-code:
+    post:
+      operationId: requestVerificationCode
+      tags: [auth]
+      summary: Request a one-time verification code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestCodeBody"
+      responses:
+        "200":
+          description: Code sent (or shown in dev mode)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestCodeResponse"
+        "400":
+          description: Invalid contact
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/verify-code:
+    post:
+      operationId: verifyCode
+      tags: [auth]
+      summary: Verify a one-time code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyCodeBody"
+      responses:
+        "200":
+          description: Verified successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerifyCodeResponse"
+        "400":
+          description: Invalid or expired code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /healthz:
     get:
       operationId: healthCheck
@@ -1237,6 +1293,53 @@ components:
         - totalCompletedRides
         - totalPassengersCarried
         - completedRides
+
+    RequestCodeBody:
+      type: object
+      properties:
+        contact:
+          type: string
+      required:
+        - contact
+
+    RequestCodeResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        devCode:
+          type: string
+          description: Only present in dev mode — remove when real SMS/email delivery is wired up
+        message:
+          type: string
+      required:
+        - success
+        - message
+
+    VerifyCodeBody:
+      type: object
+      properties:
+        contact:
+          type: string
+        code:
+          type: string
+      required:
+        - contact
+        - code
+
+    VerifyCodeResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        contact:
+          type: string
+        verifiedAt:
+          type: string
+      required:
+        - success
+        - contact
+        - verifiedAt
 
     BundleClaim:
       type: object

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { format, addWeeks } from "date-fns";
-import { MapPin, Users, Car, Calendar, PlusCircle, CheckCircle2, XCircle, RefreshCw, Repeat, ChevronRight } from "lucide-react";
+import { MapPin, Users, Car, Calendar, PlusCircle, CheckCircle2, XCircle, RefreshCw, Repeat, ChevronRight, LogOut, ShieldCheck } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -38,6 +38,7 @@ import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import driverBg from "@/assets/driver-bg.png";
+import { VerificationGate, useVerifiedContact } from "@/components/verification-gate";
 
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -57,18 +58,54 @@ const createRideSchema = z.object({
 type CreateRideFormValues = z.infer<typeof createRideSchema>;
 
 export default function DriverDashboard() {
+  const { contact, signOut, handleVerified } = useVerifiedContact();
+
+  return (
+    <PageWrapper>
+      <div className="bg-black text-white relative">
+        <div className="absolute inset-0 z-0">
+          <img src={driverBg} alt="Driving to the mountain" className="w-full h-full object-cover opacity-40" />
+          <div className="absolute inset-0 bg-gradient-to-r from-background/90 via-background/60 to-transparent" />
+        </div>
+        <div className="container mx-auto px-4 py-16 relative z-10">
+          <h1 className="text-4xl font-bold mb-2">Driver Dashboard</h1>
+          <p className="text-xl text-gray-300 max-w-2xl">
+            {contact
+              ? "Manage your rides, review passenger requests, and plan your trips to the mountains."
+              : "Verify your identity to post rides and manage your bookings."}
+          </p>
+        </div>
+      </div>
+
+      <div className="container mx-auto px-4 py-10 flex-1 max-w-6xl">
+        {!contact ? (
+          <div className="max-w-md mx-auto">
+            <VerificationGate
+              title="Driver Verification"
+              description="Confirm your contact to access the driver dashboard and post rides."
+              onVerified={handleVerified}
+            />
+          </div>
+        ) : (
+          <DriverContent contact={contact} onSignOut={signOut} />
+        )}
+      </div>
+    </PageWrapper>
+  );
+}
+
+function DriverContent({ contact, onSignOut }: { contact: string; onSignOut: () => void }) {
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isRecurring, setIsRecurring] = useState(false);
-  const [recurringDays, setRecurringDays] = useState<number[]>([6]); // Default: Saturday
-  const [recurringContactQuery, setRecurringContactQuery] = useState("");
+  const [recurringDays, setRecurringDays] = useState<number[]>([6]);
 
   const { data: summary, isLoading: isLoadingSummary } = useGetRidesSummary();
   const { data: rides, isLoading: isLoadingRides } = useListRides();
   const { data: intersections } = useListIntersections();
   const { data: recurringGroups, isLoading: isLoadingGroups } = useListDriverRecurringGroups(
-    { contact: recurringContactQuery },
-    { query: { enabled: recurringContactQuery.length >= 5, queryKey: getListDriverRecurringGroupsQueryKey({ contact: recurringContactQuery }) } }
+    { contact },
+    { query: { enabled: contact.length >= 3, queryKey: getListDriverRecurringGroupsQueryKey({ contact }) } }
   );
 
   const createRideMutation = useCreateRide({
@@ -78,12 +115,12 @@ export default function DriverDashboard() {
         queryClient.invalidateQueries({ queryKey: getGetRidesSummaryQueryKey() });
         toast.success("Ride posted successfully!");
         setIsDialogOpen(false);
-        form.reset();
+        form.reset({ ...form.getValues(), driverContact: contact });
       },
       onError: (err: any) => {
         toast.error(err?.error || "Failed to post ride. Please try again.");
-      }
-    }
+      },
+    },
   });
 
   const createRecurringMutation = useCreateRecurringRide({
@@ -95,19 +132,19 @@ export default function DriverDashboard() {
         setIsDialogOpen(false);
         setIsRecurring(false);
         setRecurringDays([6]);
-        form.reset();
+        form.reset({ ...form.getValues(), driverContact: contact });
       },
       onError: (err: any) => {
         toast.error(err?.error || "Failed to create recurring rides.");
-      }
-    }
+      },
+    },
   });
 
   const form = useForm<CreateRideFormValues>({
     resolver: zodResolver(createRideSchema),
     defaultValues: {
       driverName: "",
-      driverContact: "",
+      driverContact: contact,
       vehicleDescription: "",
       totalSeats: 3,
       departureDate: format(new Date(), "yyyy-MM-dd"),
@@ -120,17 +157,12 @@ export default function DriverDashboard() {
   });
 
   function toggleDay(day: number) {
-    setRecurringDays((prev) =>
-      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
-    );
+    setRecurringDays((prev) => prev.includes(day) ? prev.filter(d => d !== day) : [...prev, day]);
   }
 
   function onSubmit(data: CreateRideFormValues) {
     if (isRecurring) {
-      if (recurringDays.length === 0) {
-        toast.error("Please select at least one day of the week.");
-        return;
-      }
+      if (recurringDays.length === 0) { toast.error("Please select at least one day of the week."); return; }
       createRecurringMutation.mutate({
         data: {
           driverName: data.driverName,
@@ -146,292 +178,275 @@ export default function DriverDashboard() {
         },
       });
     } else {
-      if (!data.departureDate) {
-        toast.error("Please select a departure date.");
-        return;
-      }
+      if (!data.departureDate) { toast.error("Please select a departure date."); return; }
       createRideMutation.mutate({ data: { ...data, departureDate: data.departureDate! } });
     }
   }
 
   const dayPreview = recurringDays.length > 0
-    ? `Every ${recurringDays.sort().map((d) => DAY_LABELS[d]).join(" & ")} for 8 weeks`
+    ? `Every ${recurringDays.sort().map(d => DAY_LABELS[d]).join(" & ")} for 8 weeks`
     : "Select days above";
 
   const isPending = createRideMutation.isPending || createRecurringMutation.isPending;
 
   return (
-    <PageWrapper>
-      <div className="bg-black text-white relative">
-        <div className="absolute inset-0 z-0">
-          <img src={driverBg} alt="Driving to the mountain" className="w-full h-full object-cover opacity-40" />
-          <div className="absolute inset-0 bg-gradient-to-r from-background/90 via-background/60 to-transparent"></div>
+    <>
+      {/* Verified identity bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-8 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3">
+        <div className="flex items-center gap-2 text-sm">
+          <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span className="text-emerald-800 font-medium">Driving as</span>
+          <span className="font-bold text-emerald-900">{contact}</span>
         </div>
-        <div className="container mx-auto px-4 py-16 relative z-10">
-          <h1 className="text-4xl font-bold mb-4">Driver Dashboard</h1>
-          <p className="text-xl text-gray-300 max-w-2xl mb-8">
-            Manage your rides, review passenger requests, and plan your trips to the mountains.
-          </p>
-          
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-            <StatCard label="Total Rides" value={summary?.totalRides} isLoading={isLoadingSummary} />
-            <StatCard label="Open Rides" value={summary?.openRides} isLoading={isLoadingSummary} className="border-primary bg-primary/10 text-primary-foreground" />
-            <StatCard label="Seats Available" value={summary?.totalSeatsAvailable} isLoading={isLoadingSummary} />
-            <StatCard label="Total Bookings" value={summary?.totalBookings} isLoading={isLoadingSummary} />
-          </div>
+        <Button variant="ghost" size="sm" className="text-muted-foreground gap-1.5" onClick={onSignOut}>
+          <LogOut className="w-3.5 h-3.5" />
+          Switch Account
+        </Button>
+      </div>
 
-          <Dialog open={isDialogOpen} onOpenChange={(open) => { setIsDialogOpen(open); if (!open) { setIsRecurring(false); setRecurringDays([6]); } }}>
-            <DialogTrigger asChild>
-              <Button size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90">
-                <PlusCircle className="mr-2 h-5 w-5" />
-                Post a New Ride
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-2xl max-h-[90dvh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle className="text-2xl font-display">Offer a Ride</DialogTitle>
-                <DialogDescription>
-                  Fill in the details for your trip. Toggle "Repeat weekly" to auto-create rides every week.
-                </DialogDescription>
-              </DialogHeader>
+      {/* Stats */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        <StatCard label="Total Rides" value={summary?.totalRides} isLoading={isLoadingSummary} />
+        <StatCard label="Open Rides" value={summary?.openRides} isLoading={isLoadingSummary} className="border-primary bg-primary/10" />
+        <StatCard label="Seats Available" value={summary?.totalSeatsAvailable} isLoading={isLoadingSummary} />
+        <StatCard label="Total Bookings" value={summary?.totalBookings} isLoading={isLoadingSummary} />
+      </div>
 
-              {/* Recurring toggle */}
-              <div className="flex items-center justify-between rounded-xl border bg-muted/30 px-4 py-3">
-                <div className="flex items-center gap-3">
-                  <Repeat className="w-4 h-4 text-primary" />
-                  <div>
-                    <Label htmlFor="recurring-toggle" className="text-sm font-semibold cursor-pointer">Repeat weekly</Label>
-                    <p className="text-xs text-muted-foreground">Auto-create rides every selected day for 8 weeks</p>
-                  </div>
+      {/* Post a Ride */}
+      <div className="mb-8">
+        <Dialog open={isDialogOpen} onOpenChange={(open) => { setIsDialogOpen(open); if (!open) { setIsRecurring(false); setRecurringDays([6]); } }}>
+          <DialogTrigger asChild>
+            <Button size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90">
+              <PlusCircle className="mr-2 h-5 w-5" />
+              Post a New Ride
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-2xl max-h-[90dvh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="text-2xl font-display">Offer a Ride</DialogTitle>
+              <DialogDescription>Fill in the details for your trip. Toggle "Repeat weekly" to auto-create rides every week.</DialogDescription>
+            </DialogHeader>
+
+            <div className="flex items-center justify-between rounded-xl border bg-muted/30 px-4 py-3">
+              <div className="flex items-center gap-3">
+                <Repeat className="w-4 h-4 text-primary" />
+                <div>
+                  <Label htmlFor="recurring-toggle" className="text-sm font-semibold cursor-pointer">Repeat weekly</Label>
+                  <p className="text-xs text-muted-foreground">Auto-create rides every selected day for 8 weeks</p>
                 </div>
-                <Switch
-                  id="recurring-toggle"
-                  checked={isRecurring}
-                  onCheckedChange={setIsRecurring}
-                />
               </div>
+              <Switch id="recurring-toggle" checked={isRecurring} onCheckedChange={setIsRecurring} />
+            </div>
 
-              {/* Day of week picker (shown when recurring) */}
-              {isRecurring && (
-                <div className="space-y-3">
-                  <p className="text-sm font-medium">Repeat on</p>
-                  <div className="flex gap-2 flex-wrap">
-                    {DAY_LABELS.map((label, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => toggleDay(idx)}
-                        className={`w-12 h-12 rounded-full text-sm font-semibold border-2 transition-colors ${
-                          recurringDays.includes(idx)
-                            ? "bg-primary text-primary-foreground border-primary"
-                            : "border-border text-muted-foreground hover:border-primary/50"
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="bg-primary/5 border border-primary/20 rounded-lg px-4 py-2 flex items-center gap-2 text-sm text-primary">
-                    <RefreshCw className="w-3.5 h-3.5 shrink-0" />
-                    <span>{dayPreview}</span>
-                  </div>
+            {isRecurring && (
+              <div className="space-y-3">
+                <p className="text-sm font-medium">Repeat on</p>
+                <div className="flex gap-2 flex-wrap">
+                  {DAY_LABELS.map((label, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => toggleDay(idx)}
+                      className={`w-12 h-12 rounded-full text-sm font-semibold border-2 transition-colors ${
+                        recurringDays.includes(idx)
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : "border-border text-muted-foreground hover:border-primary/50"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
-              )}
+                <div className="bg-primary/5 border border-primary/20 rounded-lg px-4 py-2 flex items-center gap-2 text-sm text-primary">
+                  <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                  <span>{dayPreview}</span>
+                </div>
+              </div>
+            )}
 
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pt-2">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <FormField control={form.control} name="driverName" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Your Name</FormLabel>
-                        <FormControl><Input placeholder="John D." {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    <FormField control={form.control} name="driverContact" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Contact Info (Phone/IG/Signal)</FormLabel>
-                        <FormControl><Input placeholder="@johndoe or 416-555-0199" {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                  </div>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <FormField control={form.control} name="vehicleDescription" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Vehicle Details</FormLabel>
-                        <FormControl><Input placeholder="Black Subaru Outback, Roof Box" {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    <FormField control={form.control} name="totalSeats" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Available Passenger Seats</FormLabel>
-                        <FormControl><Input type="number" min="1" max="8" {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {!isRecurring && (
-                      <FormField control={form.control} name="departureDate" render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Departure Date</FormLabel>
-                          <FormControl><Input type="date" {...field} /></FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )} />
-                    )}
-                    <FormField control={form.control} name="departureTime" render={({ field }) => (
-                      <FormItem className={isRecurring ? "col-span-2 md:col-span-1" : ""}>
-                        <FormLabel>Departure Time</FormLabel>
-                        <FormControl><Input type="time" {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <FormField control={form.control} name="pickupIntersection" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Pickup Location (Intersection)</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select an intersection" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {intersections?.map((intersection) => (
-                              <SelectItem key={intersection.id} value={intersection.name}>
-                                {intersection.name} ({intersection.area})
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    <FormField control={form.control} name="destination" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Destination Resort</FormLabel>
-                        <FormControl><Input placeholder="Blue Mountain" {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <FormField control={form.control} name="pricePerPerson" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Price Per Seat ($)</FormLabel>
-                        <FormControl><Input type="number" min="0" step="1" {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                  </div>
-
-                  <FormField control={form.control} name="notes" render={({ field }) => (
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pt-2">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <FormField control={form.control} name="driverName" render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Additional Notes</FormLabel>
-                      <FormControl>
-                        <Textarea placeholder="e.g. Can fit 2 snowboards inside, leaving right on time." className="resize-none" {...field} />
-                      </FormControl>
+                      <FormLabel>Your Name</FormLabel>
+                      <FormControl><Input placeholder="John D." {...field} /></FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
+                  <FormField control={form.control} name="driverContact" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Contact Info</FormLabel>
+                      <FormControl>
+                        <Input {...field} readOnly className="bg-muted/40 text-muted-foreground cursor-not-allowed" />
+                      </FormControl>
+                      <p className="text-xs text-muted-foreground">Pre-filled from your verified identity</p>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                </div>
 
-                  <Button type="submit" className="w-full" disabled={isPending}>
-                    {isPending
-                      ? "Posting..."
-                      : isRecurring
-                      ? `Post Recurring Series (${recurringDays.length === 0 ? "0" : "~" + (recurringDays.length * 8)} rides)`
-                      : "Post Ride"}
-                  </Button>
-                </form>
-              </Form>
-            </DialogContent>
-          </Dialog>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <FormField control={form.control} name="vehicleDescription" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Vehicle Details</FormLabel>
+                      <FormControl><Input placeholder="Black Subaru Outback, Roof Box" {...field} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="totalSeats" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Available Passenger Seats</FormLabel>
+                      <FormControl><Input type="number" min="1" max="8" {...field} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {!isRecurring && (
+                    <FormField control={form.control} name="departureDate" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Departure Date</FormLabel>
+                        <FormControl><Input type="date" {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                  )}
+                  <FormField control={form.control} name="departureTime" render={({ field }) => (
+                    <FormItem className={isRecurring ? "col-span-2 md:col-span-1" : ""}>
+                      <FormLabel>Departure Time</FormLabel>
+                      <FormControl><Input type="time" {...field} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <FormField control={form.control} name="pickupIntersection" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Pickup Location (Intersection)</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger><SelectValue placeholder="Select an intersection" /></SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {intersections?.map(intersection => (
+                            <SelectItem key={intersection.id} value={intersection.name}>
+                              {intersection.name} ({intersection.area})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="destination" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Destination Resort</FormLabel>
+                      <FormControl><Input placeholder="Blue Mountain" {...field} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <FormField control={form.control} name="pricePerPerson" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Price Per Seat ($)</FormLabel>
+                      <FormControl><Input type="number" min="0" step="1" {...field} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                </div>
+
+                <FormField control={form.control} name="notes" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Additional Notes</FormLabel>
+                    <FormControl>
+                      <Textarea placeholder="e.g. Can fit 2 snowboards inside, leaving right on time." className="resize-none" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+
+                <Button type="submit" className="w-full" disabled={isPending}>
+                  {isPending
+                    ? "Posting..."
+                    : isRecurring
+                    ? `Post Recurring Series (~${recurringDays.length * 8} rides)`
+                    : "Post Ride"}
+                </Button>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {/* Rides tabs */}
+      <Tabs defaultValue="all" className="w-full">
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-2xl font-bold">Your Posted Rides</h2>
+          <TabsList>
+            <TabsTrigger value="all">All Rides</TabsTrigger>
+            <TabsTrigger value="open">Open</TabsTrigger>
+            <TabsTrigger value="full">Full</TabsTrigger>
+            <TabsTrigger value="recurring" className="flex items-center gap-1">
+              <Repeat className="w-3.5 h-3.5" />Recurring
+            </TabsTrigger>
+          </TabsList>
         </div>
-      </div>
 
-      <div className="container mx-auto px-4 py-12 flex-1">
-        <Tabs defaultValue="all" className="w-full">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold">Your Posted Rides</h2>
-            <TabsList>
-              <TabsTrigger value="all">All Rides</TabsTrigger>
-              <TabsTrigger value="open">Open</TabsTrigger>
-              <TabsTrigger value="full">Full</TabsTrigger>
-              <TabsTrigger value="recurring" className="flex items-center gap-1">
-                <Repeat className="w-3.5 h-3.5" />
-                Recurring
-              </TabsTrigger>
-            </TabsList>
+        <TabsContent value="all" className="mt-0">
+          {isLoadingRides ? (
+            <div className="space-y-4">
+              <Skeleton className="h-[200px] w-full rounded-xl" />
+              <Skeleton className="h-[200px] w-full rounded-xl" />
+            </div>
+          ) : rides && rides.length > 0 ? (
+            <div className="grid grid-cols-1 gap-6">
+              {rides.map(ride => <DriverRideCard key={ride.id} ride={ride} />)}
+            </div>
+          ) : (
+            <div className="text-center py-20 bg-muted/30 rounded-xl border border-dashed">
+              <Car className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
+              <h3 className="text-xl font-bold mb-2">No rides posted yet</h3>
+              <p className="text-muted-foreground mb-6">Start sharing your trips to the mountains.</p>
+              <Button onClick={() => setIsDialogOpen(true)}>Post Your First Ride</Button>
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="open" className="mt-0">
+          <div className="grid grid-cols-1 gap-6">
+            {rides?.filter(r => r.status === "open").map(ride => <DriverRideCard key={ride.id} ride={ride} />)}
           </div>
+        </TabsContent>
 
-          <TabsContent value="all" className="mt-0">
-            {isLoadingRides ? (
-              <div className="space-y-4">
-                <Skeleton className="h-[200px] w-full rounded-xl" />
-                <Skeleton className="h-[200px] w-full rounded-xl" />
-              </div>
-            ) : rides && rides.length > 0 ? (
-              <div className="grid grid-cols-1 gap-6">
-                {rides.map(ride => (
-                  <DriverRideCard key={ride.id} ride={ride} />
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-20 bg-muted/30 rounded-xl border border-dashed">
-                <Car className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
-                <h3 className="text-xl font-bold mb-2">No rides posted yet</h3>
-                <p className="text-muted-foreground mb-6">Start sharing your trips to the mountains.</p>
-                <Button onClick={() => setIsDialogOpen(true)}>Post Your First Ride</Button>
-              </div>
-            )}
-          </TabsContent>
+        <TabsContent value="full" className="mt-0">
+          <div className="grid grid-cols-1 gap-6">
+            {rides?.filter(r => r.status === "full").map(ride => <DriverRideCard key={ride.id} ride={ride} />)}
+          </div>
+        </TabsContent>
 
-          <TabsContent value="open" className="mt-0">
-            <div className="grid grid-cols-1 gap-6">
-              {rides?.filter(r => r.status === 'open').map(ride => (
-                <DriverRideCard key={ride.id} ride={ride} />
-              ))}
-            </div>
-          </TabsContent>
-
-          <TabsContent value="full" className="mt-0">
-            <div className="grid grid-cols-1 gap-6">
-              {rides?.filter(r => r.status === 'full').map(ride => (
-                <DriverRideCard key={ride.id} ride={ride} />
-              ))}
-            </div>
-          </TabsContent>
-
-          <TabsContent value="recurring" className="mt-0">
-            <RecurringSeriesTab
-              contactQuery={recurringContactQuery}
-              onContactChange={setRecurringContactQuery}
-              groups={recurringGroups}
-              isLoading={isLoadingGroups}
-            />
-          </TabsContent>
-        </Tabs>
-      </div>
-    </PageWrapper>
+        <TabsContent value="recurring" className="mt-0">
+          <RecurringSeriesTab
+            contact={contact}
+            groups={recurringGroups}
+            isLoading={isLoadingGroups}
+          />
+        </TabsContent>
+      </Tabs>
+    </>
   );
 }
 
 function RecurringSeriesTab({
-  contactQuery,
-  onContactChange,
+  contact,
   groups,
   isLoading,
 }: {
-  contactQuery: string;
-  onContactChange: (v: string) => void;
+  contact: string;
   groups?: RecurringGroupWithRides[];
   isLoading: boolean;
 }) {
@@ -439,9 +454,9 @@ function RecurringSeriesTab({
 
   const cancelMutation = useCancelRecurringGroup({
     mutation: {
-      onSuccess: (data, vars) => {
+      onSuccess: (data) => {
         toast.success(`Cancelled ${data.cancelledCount} future ride${data.cancelledCount !== 1 ? "s" : ""}.`);
-        queryClient.invalidateQueries({ queryKey: getListDriverRecurringGroupsQueryKey({ contact: contactQuery }) });
+        queryClient.invalidateQueries({ queryKey: getListDriverRecurringGroupsQueryKey({ contact }) });
         queryClient.invalidateQueries({ queryKey: getListRidesQueryKey() });
       },
       onError: () => toast.error("Failed to cancel series."),
@@ -450,79 +465,41 @@ function RecurringSeriesTab({
 
   return (
     <div className="space-y-6">
-      <Card className="border-primary/20">
-        <CardContent className="pt-6">
-          <div className="flex gap-3 items-end">
-            <div className="flex-1">
-              <Label className="text-sm font-medium mb-2 block">Your Contact Info</Label>
-              <Input
-                placeholder="Enter your phone/IG to view your recurring series"
-                value={contactQuery}
-                onChange={(e) => onContactChange(e.target.value)}
-              />
-            </div>
-          </div>
-          <p className="text-xs text-muted-foreground mt-2">
-            Enter the same contact you used when posting recurring rides.
-          </p>
-        </CardContent>
-      </Card>
-
-      {contactQuery.length >= 5 && (
-        isLoading ? (
-          <div className="space-y-4">
-            <Skeleton className="h-40 w-full rounded-xl" />
-            <Skeleton className="h-40 w-full rounded-xl" />
-          </div>
-        ) : groups && groups.length > 0 ? (
-          <div className="space-y-4">
-            {groups.map((item) => (
-              <RecurringGroupCard
-                key={item.group.id}
-                item={item}
-                onCancel={() => cancelMutation.mutate({ groupId: item.group.id })}
-                isCancelling={cancelMutation.isPending}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-16 bg-muted/30 rounded-xl border border-dashed">
-            <Repeat className="w-10 h-10 mx-auto text-muted-foreground mb-3" />
-            <h3 className="font-bold text-lg mb-1">No recurring series found</h3>
-            <p className="text-muted-foreground text-sm">Post a ride with "Repeat weekly" enabled to create your first series.</p>
-          </div>
-        )
-      )}
-
-      {contactQuery.length < 5 && (
+      {isLoading ? (
+        <div className="space-y-4">
+          <Skeleton className="h-40 w-full rounded-xl" />
+          <Skeleton className="h-40 w-full rounded-xl" />
+        </div>
+      ) : groups && groups.length > 0 ? (
+        <div className="space-y-4">
+          {groups.map(item => (
+            <RecurringGroupCard
+              key={item.group.id}
+              item={item}
+              onCancel={() => cancelMutation.mutate({ groupId: item.group.id })}
+              isCancelling={cancelMutation.isPending}
+            />
+          ))}
+        </div>
+      ) : (
         <div className="text-center py-16 bg-muted/30 rounded-xl border border-dashed">
           <Repeat className="w-10 h-10 mx-auto text-muted-foreground mb-3" />
-          <p className="text-muted-foreground">Enter your contact info above to view your recurring ride series.</p>
+          <h3 className="font-bold text-lg mb-1">No recurring series found</h3>
+          <p className="text-muted-foreground text-sm">Post a ride with "Repeat weekly" enabled to create your first series.</p>
         </div>
       )}
     </div>
   );
 }
 
-function RecurringGroupCard({
-  item,
-  onCancel,
-  isCancelling,
-}: {
-  item: RecurringGroupWithRides;
-  onCancel: () => void;
-  isCancelling: boolean;
-}) {
-  const { group, rides, upcomingCount, cancelledCount } = item;
+function RecurringGroupCard({ item, onCancel, isCancelling }: { item: RecurringGroupWithRides; onCancel: () => void; isCancelling: boolean }) {
+  const { group, rides, upcomingCount } = item;
   const upcomingRides = rides
-    .filter((r) => r.departureDate >= new Date().toISOString().split("T")[0] && r.status !== "cancelled")
+    .filter(r => r.departureDate >= new Date().toISOString().split("T")[0] && r.status !== "cancelled")
     .sort((a, b) => a.departureDate.localeCompare(b.departureDate))
     .slice(0, 3);
 
-  const dayNames = group.recurringDays
-    .sort()
-    .map((d: number) => DAY_LABELS[d])
-    .join(", ");
+  const dayNames = group.recurringDays.sort().map((d: number) => DAY_LABELS[d]).join(", ");
 
   return (
     <Card className="overflow-hidden border-primary/10 shadow-sm">
@@ -530,29 +507,18 @@ function RecurringGroupCard({
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Badge className="bg-primary/10 text-primary hover:bg-primary/10 border-primary/20 text-xs">
-              <Repeat className="w-3 h-3 mr-1" />
-              Recurring
+              <Repeat className="w-3 h-3 mr-1" />Recurring
             </Badge>
-            {upcomingCount > 0 ? (
-              <Badge className="bg-green-100 text-green-700 hover:bg-green-100 text-xs">{upcomingCount} upcoming</Badge>
-            ) : (
-              <Badge variant="secondary" className="text-xs">Series ended</Badge>
-            )}
+            {upcomingCount > 0
+              ? <Badge className="bg-green-100 text-green-700 hover:bg-green-100 text-xs">{upcomingCount} upcoming</Badge>
+              : <Badge variant="secondary" className="text-xs">Series ended</Badge>
+            }
           </div>
           <h3 className="font-bold text-lg">Ride to {group.destination}</h3>
           <div className="flex flex-wrap gap-3 text-sm text-muted-foreground mt-1">
-            <span className="flex items-center gap-1">
-              <RefreshCw className="w-3.5 h-3.5" />
-              {dayNames} at {group.departureTime}
-            </span>
-            <span className="flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5" />
-              {group.pickupIntersection}
-            </span>
-            <span className="flex items-center gap-1">
-              <Users className="w-3.5 h-3.5" />
-              {group.totalSeats} seats · ${group.pricePerPerson}/person
-            </span>
+            <span className="flex items-center gap-1"><RefreshCw className="w-3.5 h-3.5" />{dayNames} at {group.departureTime}</span>
+            <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{group.pickupIntersection}</span>
+            <span className="flex items-center gap-1"><Users className="w-3.5 h-3.5" />{group.totalSeats} seats · ${group.pricePerPerson}/person</span>
           </div>
         </div>
         {upcomingCount > 0 && (
@@ -563,32 +529,24 @@ function RecurringGroupCard({
             onClick={onCancel}
             disabled={isCancelling}
           >
-            <XCircle className="w-4 h-4 mr-1" />
-            Cancel All Future Rides
+            <XCircle className="w-4 h-4 mr-1" />Cancel All Future Rides
           </Button>
         )}
       </div>
-
       {upcomingRides.length > 0 && (
         <CardContent className="px-6 py-4">
           <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3">Next Dates</p>
           <div className="flex flex-wrap gap-2">
-            {upcomingRides.map((ride) => (
-              <div
-                key={ride.id}
-                className="flex items-center gap-1.5 bg-muted/50 border rounded-lg px-3 py-1.5 text-sm"
-              >
+            {upcomingRides.map(ride => (
+              <div key={ride.id} className="flex items-center gap-1.5 bg-muted/50 border rounded-lg px-3 py-1.5 text-sm">
                 <Calendar className="w-3.5 h-3.5 text-primary" />
                 <span>{format(new Date(ride.departureDate), "EEE, MMM d")}</span>
-                <Badge variant="secondary" className="text-[10px] ml-1">
-                  {ride.availableSeats} left
-                </Badge>
+                <Badge variant="secondary" className="text-[10px] ml-1">{ride.availableSeats} left</Badge>
               </div>
             ))}
             {upcomingCount > 3 && (
               <div className="flex items-center gap-1 text-sm text-muted-foreground px-2 py-1.5">
-                <ChevronRight className="w-3.5 h-3.5" />
-                {upcomingCount - 3} more
+                <ChevronRight className="w-3.5 h-3.5" />{upcomingCount - 3} more
               </div>
             )}
           </div>
@@ -598,16 +556,12 @@ function RecurringGroupCard({
   );
 }
 
-function StatCard({ label, value, isLoading, className = "" }: { label: string, value?: number, isLoading: boolean, className?: string }) {
+function StatCard({ label, value, isLoading, className = "" }: { label: string; value?: number; isLoading: boolean; className?: string }) {
   return (
-    <Card className={`overflow-hidden backdrop-blur-sm ${className}`}>
+    <Card className={`overflow-hidden ${className}`}>
       <CardContent className="p-6">
         <p className="text-sm font-medium opacity-80 mb-1">{label}</p>
-        {isLoading ? (
-          <Skeleton className="h-8 w-16 bg-white/20" />
-        ) : (
-          <p className="text-3xl font-display font-bold">{value || 0}</p>
-        )}
+        {isLoading ? <Skeleton className="h-8 w-16" /> : <p className="text-3xl font-display font-bold">{value || 0}</p>}
       </CardContent>
     </Card>
   );
@@ -616,7 +570,7 @@ function StatCard({ label, value, isLoading, className = "" }: { label: string, 
 function DriverRideCard({ ride }: { ride: any }) {
   const queryClient = useQueryClient();
   const { data: bookings, isLoading } = useListRideBookings(ride.id, {
-    query: { enabled: !!ride.id, queryKey: getListRideBookingsQueryKey(ride.id) }
+    query: { enabled: !!ride.id, queryKey: getListRideBookingsQueryKey(ride.id) },
   });
 
   const updateBookingMutation = useUpdateBooking({
@@ -624,8 +578,8 @@ function DriverRideCard({ ride }: { ride: any }) {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getListRideBookingsQueryKey(ride.id) });
         queryClient.invalidateQueries({ queryKey: getListRidesQueryKey() });
-      }
-    }
+      },
+    },
   });
 
   const handleUpdateBooking = (bookingId: number, status: typeof BookingStatus[keyof typeof BookingStatus]) => {
@@ -651,8 +605,7 @@ function DriverRideCard({ ride }: { ride: any }) {
               </Badge>
               {ride.recurringGroupId && (
                 <Badge className="bg-primary/10 text-primary hover:bg-primary/10 border-primary/20 text-[10px] px-1.5">
-                  <Repeat className="w-2.5 h-2.5 mr-1" />
-                  RECURRING
+                  <Repeat className="w-2.5 h-2.5 mr-1" />RECURRING
                 </Badge>
               )}
             </div>
@@ -661,30 +614,36 @@ function DriverRideCard({ ride }: { ride: any }) {
               <span className="font-bold text-lg text-accent">${ride.pricePerPerson * (ride.totalSeats - ride.availableSeats)}</span>
             </div>
           </div>
-          
+
           <div className="mb-2">
             <h3 className="font-bold text-xl">{ride.destination}</h3>
-            <div className="text-muted-foreground text-sm flex items-center gap-1 mt-1">
-              <Calendar className="w-3 h-3" />
-              {format(new Date(ride.departureDate), 'MMM d, yyyy')} at {ride.departureTime}
-            </div>
+            <p className="text-sm text-muted-foreground">{format(new Date(ride.departureDate), "EEE, MMM d, yyyy")} · {ride.departureTime}</p>
           </div>
 
-          <div className="mt-4 space-y-3 flex-1">
-            <div className="flex items-start gap-2 text-sm">
-              <MapPin className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-              <span><span className="font-medium text-foreground">Pickup:</span> {ride.pickupIntersection}</span>
+          <div className="space-y-2 text-sm text-muted-foreground mt-auto pt-4">
+            <div className="flex items-center gap-2">
+              <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
+              <span>{ride.pickupIntersection}</span>
             </div>
-            <div className="flex items-start gap-2 text-sm">
-              <Users className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-              <span><span className="font-medium text-foreground">Seats:</span> {ride.availableSeats} of {ride.totalSeats} available</span>
+            <div className="flex items-center gap-2">
+              <Users className="w-3.5 h-3.5 text-primary shrink-0" />
+              <span>{ride.availableSeats} of {ride.totalSeats} seats available</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Car className="w-3.5 h-3.5 text-primary shrink-0" />
+              <span>{ride.vehicleDescription}</span>
             </div>
           </div>
         </div>
 
-        <div className="p-6 md:w-2/3">
-          <h4 className="font-semibold mb-4 text-sm uppercase tracking-wider text-muted-foreground">Passenger Requests</h4>
-          
+        <div className="p-6 flex-1">
+          <div className="flex items-center justify-between mb-4">
+            <h4 className="font-semibold text-base">Booking Requests</h4>
+            {bookings && bookings.length > 0 && (
+              <Badge variant="secondary">{bookings.length} request{bookings.length !== 1 ? "s" : ""}</Badge>
+            )}
+          </div>
+
           {isLoading ? (
             <div className="space-y-3">
               <Skeleton className="h-16 w-full" />
@@ -693,64 +652,50 @@ function DriverRideCard({ ride }: { ride: any }) {
           ) : bookings && bookings.length > 0 ? (
             <div className="space-y-3">
               {bookings.map(booking => (
-                <div key={booking.id} className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-4 rounded-lg border bg-card gap-4">
-                  <div>
-                    <div className="font-bold flex items-center gap-2">
-                      {booking.passengerName}
-                      <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
-                        {booking.seatsBooked} {booking.seatsBooked > 1 ? 'seats' : 'seat'}
+                <div key={booking.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-muted/30 border">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-medium text-sm">{booking.passengerName}</span>
+                      <Badge
+                        variant="outline"
+                        className={`text-[10px] ${booking.status === "confirmed" ? "text-green-600 border-green-400/40 bg-green-50" : booking.status === "pending" ? "text-yellow-600 border-yellow-400/40 bg-yellow-50" : "text-muted-foreground"}`}
+                      >
+                        {booking.status}
                       </Badge>
-                      {booking.status === 'pending' && <Badge variant="outline" className="bg-yellow-500/10 text-yellow-700 border-yellow-500/20 text-[10px]">PENDING</Badge>}
-                      {booking.status === 'confirmed' && <Badge variant="outline" className="bg-green-500/10 text-green-700 border-green-500/20 text-[10px]">CONFIRMED</Badge>}
-                      {booking.status === 'cancelled' && <Badge variant="outline" className="bg-red-500/10 text-red-700 border-red-500/20 text-[10px]">CANCELLED</Badge>}
                     </div>
-                    <div className="text-sm text-muted-foreground mt-1 flex flex-col sm:flex-row gap-1 sm:gap-4">
-                      <span>Contact: {booking.passengerContact}</span>
-                      <span>Pickup: {booking.pickupIntersection}</span>
-                    </div>
-                    {booking.notes && (
-                      <div className="text-sm mt-2 text-muted-foreground italic bg-muted/50 p-2 rounded">"{booking.notes}"</div>
-                    )}
+                    <p className="text-xs text-muted-foreground mt-0.5">{booking.pickupIntersection} · {booking.seatsBooked} seat{booking.seatsBooked !== 1 ? "s" : ""} · {booking.passengerContact}</p>
+                    {booking.notes && <p className="text-xs text-muted-foreground italic mt-1">{booking.notes}</p>}
                   </div>
-                  
-                  {booking.status === 'pending' && (
+
+                  {booking.status === "pending" && (
                     <div className="flex gap-2 shrink-0">
-                      <Button 
-                        size="sm" 
-                        variant="outline" 
-                        className="text-red-500 hover:text-red-600 hover:bg-red-50"
-                        onClick={() => handleUpdateBooking(booking.id, 'cancelled')}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-8 text-green-600 border-green-200 hover:bg-green-50 gap-1"
+                        onClick={() => handleUpdateBooking(booking.id, BookingStatus.confirmed)}
                         disabled={updateBookingMutation.isPending}
                       >
-                        <XCircle className="w-4 h-4 mr-1" /> Deny
+                        <CheckCircle2 className="w-3.5 h-3.5" />Confirm
                       </Button>
-                      <Button 
-                        size="sm" 
-                        className="bg-green-600 hover:bg-green-700 text-white"
-                        onClick={() => handleUpdateBooking(booking.id, 'confirmed')}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-8 text-red-500 border-red-200 hover:bg-red-50 gap-1"
+                        onClick={() => handleUpdateBooking(booking.id, BookingStatus.cancelled)}
                         disabled={updateBookingMutation.isPending}
                       >
-                        <CheckCircle2 className="w-4 h-4 mr-1" /> Approve
+                        <XCircle className="w-3.5 h-3.5" />Decline
                       </Button>
                     </div>
-                  )}
-                  {booking.status === 'confirmed' && (
-                    <Button 
-                      size="sm" 
-                      variant="ghost" 
-                      className="text-red-500 hover:text-red-600 shrink-0"
-                      onClick={() => handleUpdateBooking(booking.id, 'cancelled')}
-                      disabled={updateBookingMutation.isPending}
-                    >
-                      Cancel
-                    </Button>
                   )}
                 </div>
               ))}
             </div>
           ) : (
-            <div className="text-center py-8 text-muted-foreground bg-muted/10 rounded-lg border border-dashed">
-              No booking requests yet.
+            <div className="text-center py-8 text-muted-foreground">
+              <Users className="w-8 h-8 mx-auto mb-2 opacity-30" />
+              <p className="text-sm">No booking requests yet.</p>
             </div>
           )}
         </div>
