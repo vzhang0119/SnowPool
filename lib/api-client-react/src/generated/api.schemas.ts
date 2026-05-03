@@ -43,6 +43,7 @@ export interface Ride {
   pricePerPerson: number;
   notes?: string | null;
   status: RideStatus;
+  recurringGroupId?: number | null;
   createdAt: string;
 }
 
@@ -86,6 +87,60 @@ export interface CreateRideBody {
   /** @minimum 0 */
   pricePerPerson: number;
   notes?: string | null;
+}
+
+export interface CreateRecurringRideBody {
+  driverName: string;
+  driverContact: string;
+  vehicleDescription: string;
+  /**
+   * @minimum 1
+   * @maximum 8
+   */
+  totalSeats: number;
+  departureTime: string;
+  pickupIntersection: string;
+  destination: string;
+  /** @minimum 0 */
+  pricePerPerson: number;
+  notes?: string | null;
+  /**
+   * Days of week to repeat (0=Sun, 1=Mon, ..., 6=Sat)
+   * @minItems 1
+   */
+  recurringDays: number[];
+}
+
+export interface RecurringGroupSummary {
+  id: number;
+  driverName: string;
+  driverContact: string;
+  vehicleDescription: string;
+  totalSeats: number;
+  departureTime: string;
+  pickupIntersection: string;
+  destination: string;
+  pricePerPerson: number;
+  notes?: string | null;
+  recurringDays: number[];
+  createdAt: string;
+}
+
+export interface RecurringGroupWithRides {
+  group: RecurringGroupSummary;
+  rides: Ride[];
+  upcomingCount: number;
+  cancelledCount: number;
+}
+
+export interface RecurringRideCreatedResponse {
+  recurringGroupId: number;
+  totalCreated: number;
+  rides: Ride[];
+}
+
+export interface CancelRecurringGroupResponse {
+  cancelledCount: number;
 }
 
 export type UpdateRideBodyStatus =
@@ -237,6 +292,10 @@ export type LookupBookingsParams = {
   /**
    * Passenger contact info (phone or email)
    */
+  contact: string;
+};
+
+export type ListDriverRecurringGroupsParams = {
   contact: string;
 };
 

@@ -373,6 +373,100 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /recurring-rides:
+    post:
+      operationId: createRecurringRide
+      tags: [rides]
+      summary: Create a recurring ride series (driver)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRecurringRideBody"
+      responses:
+        "201":
+          description: Created recurring ride series
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecurringRideCreatedResponse"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /recurring-groups/{groupId}:
+    get:
+      operationId: getRecurringGroup
+      tags: [rides]
+      summary: Get a recurring group and its rides
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Recurring group with rides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecurringGroupWithRides"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: cancelRecurringGroup
+      tags: [rides]
+      summary: Cancel all future rides in a recurring group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Cancellation summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CancelRecurringGroupResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /driver-recurring-groups:
+    get:
+      operationId: listDriverRecurringGroups
+      tags: [rides]
+      summary: List all recurring groups for a driver
+      parameters:
+        - name: contact
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of recurring groups
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RecurringGroupWithRides"
+
   /driver-profile:
     get:
       operationId: getDriverProfile
@@ -477,6 +571,9 @@ components:
         status:
           type: string
           enum: [open, full, in_progress, completed, cancelled]
+        recurringGroupId:
+          type: integer
+          nullable: true
         createdAt:
           type: string
       required:
@@ -543,6 +640,136 @@ components:
         - pickupIntersection
         - destination
         - pricePerPerson
+
+    CreateRecurringRideBody:
+      type: object
+      properties:
+        driverName:
+          type: string
+        driverContact:
+          type: string
+        vehicleDescription:
+          type: string
+        totalSeats:
+          type: integer
+          minimum: 1
+          maximum: 8
+        departureTime:
+          type: string
+        pickupIntersection:
+          type: string
+        destination:
+          type: string
+        pricePerPerson:
+          type: number
+          minimum: 0
+        notes:
+          type: string
+          nullable: true
+        recurringDays:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+            maximum: 6
+          minItems: 1
+          description: "Days of week to repeat (0=Sun, 1=Mon, ..., 6=Sat)"
+      required:
+        - driverName
+        - driverContact
+        - vehicleDescription
+        - totalSeats
+        - departureTime
+        - pickupIntersection
+        - destination
+        - pricePerPerson
+        - recurringDays
+
+    RecurringGroupSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        driverName:
+          type: string
+        driverContact:
+          type: string
+        vehicleDescription:
+          type: string
+        totalSeats:
+          type: integer
+        departureTime:
+          type: string
+        pickupIntersection:
+          type: string
+        destination:
+          type: string
+        pricePerPerson:
+          type: number
+        notes:
+          type: string
+          nullable: true
+        recurringDays:
+          type: array
+          items:
+            type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - driverName
+        - driverContact
+        - vehicleDescription
+        - totalSeats
+        - departureTime
+        - pickupIntersection
+        - destination
+        - pricePerPerson
+        - recurringDays
+        - createdAt
+
+    RecurringGroupWithRides:
+      type: object
+      properties:
+        group:
+          $ref: "#/components/schemas/RecurringGroupSummary"
+        rides:
+          type: array
+          items:
+            $ref: "#/components/schemas/Ride"
+        upcomingCount:
+          type: integer
+        cancelledCount:
+          type: integer
+      required:
+        - group
+        - rides
+        - upcomingCount
+        - cancelledCount
+
+    RecurringRideCreatedResponse:
+      type: object
+      properties:
+        recurringGroupId:
+          type: integer
+        totalCreated:
+          type: integer
+        rides:
+          type: array
+          items:
+            $ref: "#/components/schemas/Ride"
+      required:
+        - recurringGroupId
+        - totalCreated
+        - rides
+
+    CancelRecurringGroupResponse:
+      type: object
+      properties:
+        cancelledCount:
+          type: integer
+      required:
+        - cancelledCount
 
     UpdateRideBody:
       type: object

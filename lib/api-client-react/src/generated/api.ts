@@ -19,7 +19,9 @@ import type {
 import type {
   Booking,
   BookingWithRide,
+  CancelRecurringGroupResponse,
   CreateBookingBody,
+  CreateRecurringRideBody,
   CreateReviewBody,
   CreateRideBody,
   DriverProfileResponse,
@@ -27,8 +29,11 @@ import type {
   GetDriverProfileParams,
   HealthStatus,
   Intersection,
+  ListDriverRecurringGroupsParams,
   ListRidesParams,
   LookupBookingsParams,
+  RecurringGroupWithRides,
+  RecurringRideCreatedResponse,
   Review,
   Ride,
   RideReviewsResponse,
@@ -1327,6 +1332,379 @@ export const useCreateReview = <
 > => {
   return useMutation(getCreateReviewMutationOptions(options));
 };
+
+/**
+ * @summary Create a recurring ride series (driver)
+ */
+export const getCreateRecurringRideUrl = () => {
+  return `/api/recurring-rides`;
+};
+
+export const createRecurringRide = async (
+  createRecurringRideBody: CreateRecurringRideBody,
+  options?: RequestInit,
+): Promise<RecurringRideCreatedResponse> => {
+  return customFetch<RecurringRideCreatedResponse>(
+    getCreateRecurringRideUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(createRecurringRideBody),
+    },
+  );
+};
+
+export const getCreateRecurringRideMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createRecurringRide>>,
+    TError,
+    { data: BodyType<CreateRecurringRideBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createRecurringRide>>,
+  TError,
+  { data: BodyType<CreateRecurringRideBody> },
+  TContext
+> => {
+  const mutationKey = ["createRecurringRide"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createRecurringRide>>,
+    { data: BodyType<CreateRecurringRideBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createRecurringRide(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateRecurringRideMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createRecurringRide>>
+>;
+export type CreateRecurringRideMutationBody = BodyType<CreateRecurringRideBody>;
+export type CreateRecurringRideMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Create a recurring ride series (driver)
+ */
+export const useCreateRecurringRide = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createRecurringRide>>,
+    TError,
+    { data: BodyType<CreateRecurringRideBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createRecurringRide>>,
+  TError,
+  { data: BodyType<CreateRecurringRideBody> },
+  TContext
+> => {
+  return useMutation(getCreateRecurringRideMutationOptions(options));
+};
+
+/**
+ * @summary Get a recurring group and its rides
+ */
+export const getGetRecurringGroupUrl = (groupId: number) => {
+  return `/api/recurring-groups/${groupId}`;
+};
+
+export const getRecurringGroup = async (
+  groupId: number,
+  options?: RequestInit,
+): Promise<RecurringGroupWithRides> => {
+  return customFetch<RecurringGroupWithRides>(
+    getGetRecurringGroupUrl(groupId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetRecurringGroupQueryKey = (groupId: number) => {
+  return [`/api/recurring-groups/${groupId}`] as const;
+};
+
+export const getGetRecurringGroupQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRecurringGroup>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  groupId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRecurringGroup>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetRecurringGroupQueryKey(groupId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getRecurringGroup>>
+  > = ({ signal }) => getRecurringGroup(groupId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!groupId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRecurringGroup>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetRecurringGroupQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRecurringGroup>>
+>;
+export type GetRecurringGroupQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get a recurring group and its rides
+ */
+
+export function useGetRecurringGroup<
+  TData = Awaited<ReturnType<typeof getRecurringGroup>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  groupId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getRecurringGroup>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetRecurringGroupQueryOptions(groupId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Cancel all future rides in a recurring group
+ */
+export const getCancelRecurringGroupUrl = (groupId: number) => {
+  return `/api/recurring-groups/${groupId}`;
+};
+
+export const cancelRecurringGroup = async (
+  groupId: number,
+  options?: RequestInit,
+): Promise<CancelRecurringGroupResponse> => {
+  return customFetch<CancelRecurringGroupResponse>(
+    getCancelRecurringGroupUrl(groupId),
+    {
+      ...options,
+      method: "DELETE",
+    },
+  );
+};
+
+export const getCancelRecurringGroupMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof cancelRecurringGroup>>,
+    TError,
+    { groupId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof cancelRecurringGroup>>,
+  TError,
+  { groupId: number },
+  TContext
+> => {
+  const mutationKey = ["cancelRecurringGroup"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof cancelRecurringGroup>>,
+    { groupId: number }
+  > = (props) => {
+    const { groupId } = props ?? {};
+
+    return cancelRecurringGroup(groupId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CancelRecurringGroupMutationResult = NonNullable<
+  Awaited<ReturnType<typeof cancelRecurringGroup>>
+>;
+
+export type CancelRecurringGroupMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Cancel all future rides in a recurring group
+ */
+export const useCancelRecurringGroup = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof cancelRecurringGroup>>,
+    TError,
+    { groupId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof cancelRecurringGroup>>,
+  TError,
+  { groupId: number },
+  TContext
+> => {
+  return useMutation(getCancelRecurringGroupMutationOptions(options));
+};
+
+/**
+ * @summary List all recurring groups for a driver
+ */
+export const getListDriverRecurringGroupsUrl = (
+  params: ListDriverRecurringGroupsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/driver-recurring-groups?${stringifiedParams}`
+    : `/api/driver-recurring-groups`;
+};
+
+export const listDriverRecurringGroups = async (
+  params: ListDriverRecurringGroupsParams,
+  options?: RequestInit,
+): Promise<RecurringGroupWithRides[]> => {
+  return customFetch<RecurringGroupWithRides[]>(
+    getListDriverRecurringGroupsUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListDriverRecurringGroupsQueryKey = (
+  params?: ListDriverRecurringGroupsParams,
+) => {
+  return [`/api/driver-recurring-groups`, ...(params ? [params] : [])] as const;
+};
+
+export const getListDriverRecurringGroupsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listDriverRecurringGroups>>,
+  TError = ErrorType<unknown>,
+>(
+  params: ListDriverRecurringGroupsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listDriverRecurringGroups>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListDriverRecurringGroupsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listDriverRecurringGroups>>
+  > = ({ signal }) =>
+    listDriverRecurringGroups(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listDriverRecurringGroups>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListDriverRecurringGroupsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listDriverRecurringGroups>>
+>;
+export type ListDriverRecurringGroupsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all recurring groups for a driver
+ */
+
+export function useListDriverRecurringGroups<
+  TData = Awaited<ReturnType<typeof listDriverRecurringGroups>>,
+  TError = ErrorType<unknown>,
+>(
+  params: ListDriverRecurringGroupsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listDriverRecurringGroups>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListDriverRecurringGroupsQueryOptions(
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Get a driver's public profile with completed rides and reviews

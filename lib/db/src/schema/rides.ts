@@ -16,6 +16,7 @@ export const ridesTable = pgTable("rides", {
   pricePerPerson: numeric("price_per_person", { precision: 10, scale: 2 }).notNull(),
   notes: text("notes"),
   status: text("status", { enum: ["open", "full", "in_progress", "completed", "cancelled"] }).notNull().default("open"),
+  recurringGroupId: integer("recurring_group_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

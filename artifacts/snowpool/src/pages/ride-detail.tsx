@@ -11,7 +11,8 @@ import {
   useListIntersections, 
   useCreateBooking,
   getListRidesQueryKey,
-  useListRideReviews
+  useListRideReviews,
+  getListRideReviewsQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -39,7 +40,7 @@ type CreateBookingFormValues = z.infer<typeof createBookingSchema>;
 
 function RideReviews({ rideId, isCompleted }: { rideId: number, isCompleted: boolean }) {
   const { data, isLoading } = useListRideReviews(rideId, {
-    query: { enabled: !!rideId }
+    query: { enabled: !!rideId, queryKey: getListRideReviewsQueryKey(rideId) }
   });
 
   if (isLoading) {

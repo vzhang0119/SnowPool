@@ -6,6 +6,7 @@ import {
   useListRideBookings,
   getListRidesQueryKey,
   getGetRidesSummaryQueryKey,
+  getListRideBookingsQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { PageWrapper } from "@/components/layout/page-wrapper";
@@ -115,7 +116,7 @@ export default function TripTracker() {
 
 function ActiveRideCard({ ride, onComplete, isUpdating }: { ride: any, onComplete: () => void, isUpdating: boolean }) {
   const { data: bookings, isLoading } = useListRideBookings(ride.id, {
-    query: { enabled: !!ride.id }
+    query: { enabled: !!ride.id, queryKey: getListRideBookingsQueryKey(ride.id) }
   });
 
   const confirmedBookings = bookings?.filter(b => b.status === "confirmed") || [];

@@ -5,6 +5,7 @@ import bookingsRouter from "./bookings";
 import intersectionsRouter from "./intersections";
 import reviewsRouter from "./reviews";
 import driverProfileRouter from "./driver-profile";
+import recurringRidesRouter from "./recurring-rides";
 
 const router: IRouter = Router();
 
@@ -14,5 +15,6 @@ router.use(bookingsRouter);
 router.use(intersectionsRouter);
 router.use(reviewsRouter);
 router.use(driverProfileRouter);
+router.use(recurringRidesRouter);
 
 export default router;

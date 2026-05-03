@@ -218,6 +218,7 @@ function formatRide(ride: typeof ridesTable.$inferSelect) {
     pricePerPerson: Number(ride.pricePerPerson),
     notes: ride.notes ?? null,
     status: ride.status,
+    recurringGroupId: ride.recurringGroupId ?? null,
     createdAt: ride.createdAt.toISOString(),
   };
 }

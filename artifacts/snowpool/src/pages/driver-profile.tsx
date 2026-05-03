@@ -1,7 +1,7 @@
 import { useSearch, Link } from "wouter";
 import { format } from "date-fns";
 import { Star, ArrowLeft, MapPin, Calendar, Users, Award } from "lucide-react";
-import { useGetDriverProfile, type DriverCompletedRide, type Review } from "@workspace/api-client-react";
+import { useGetDriverProfile, getGetDriverProfileQueryKey, type DriverCompletedRide, type Review } from "@workspace/api-client-react";
 import { PageWrapper } from "@/components/layout/page-wrapper";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -45,7 +45,7 @@ export default function DriverProfile() {
 
   const { data: profile, isLoading, isError } = useGetDriverProfile(
     { contact },
-    { query: { enabled: !!contact } }
+    { query: { enabled: !!contact, queryKey: getGetDriverProfileQueryKey({ contact }) } }
   );
 
   if (!contact) {

@@ -47,6 +47,7 @@ export const ListRidesResponseItem = zod.object({
   pricePerPerson: zod.number(),
   notes: zod.string().nullish(),
   status: zod.enum(["open", "full", "in_progress", "completed", "cancelled"]),
+  recurringGroupId: zod.number().nullish(),
   createdAt: zod.string(),
 });
 export const ListRidesResponse = zod.array(ListRidesResponseItem);
@@ -104,6 +105,7 @@ export const GetRideResponse = zod
     pricePerPerson: zod.number(),
     notes: zod.string().nullish(),
     status: zod.enum(["open", "full", "in_progress", "completed", "cancelled"]),
+    recurringGroupId: zod.number().nullish(),
     createdAt: zod.string(),
   })
   .and(
@@ -158,6 +160,7 @@ export const UpdateRideResponse = zod.object({
   pricePerPerson: zod.number(),
   notes: zod.string().nullish(),
   status: zod.enum(["open", "full", "in_progress", "completed", "cancelled"]),
+  recurringGroupId: zod.number().nullish(),
   createdAt: zod.string(),
 });
 
@@ -193,6 +196,7 @@ export const UpdateTripStatusResponse = zod.object({
   pricePerPerson: zod.number(),
   notes: zod.string().nullish(),
   status: zod.enum(["open", "full", "in_progress", "completed", "cancelled"]),
+  recurringGroupId: zod.number().nullish(),
   createdAt: zod.string(),
 });
 
@@ -274,6 +278,7 @@ export const LookupBookingsResponseItem = zod
           "completed",
           "cancelled",
         ]),
+        recurringGroupId: zod.number().nullish(),
         createdAt: zod.string(),
       }),
     }),
@@ -353,6 +358,153 @@ export const CreateReviewBody = zod.object({
   rating: zod.number().min(1).max(createReviewBodyRatingMax),
   reviewText: zod.string().nullish(),
 });
+
+/**
+ * @summary Create a recurring ride series (driver)
+ */
+export const createRecurringRideBodyTotalSeatsMax = 8;
+
+export const createRecurringRideBodyPricePerPersonMin = 0;
+
+export const createRecurringRideBodyRecurringDaysItemMin = 0;
+export const createRecurringRideBodyRecurringDaysItemMax = 6;
+
+export const CreateRecurringRideBody = zod.object({
+  driverName: zod.string(),
+  driverContact: zod.string(),
+  vehicleDescription: zod.string(),
+  totalSeats: zod.number().min(1).max(createRecurringRideBodyTotalSeatsMax),
+  departureTime: zod.string(),
+  pickupIntersection: zod.string(),
+  destination: zod.string(),
+  pricePerPerson: zod.number().min(createRecurringRideBodyPricePerPersonMin),
+  notes: zod.string().nullish(),
+  recurringDays: zod
+    .array(
+      zod
+        .number()
+        .min(createRecurringRideBodyRecurringDaysItemMin)
+        .max(createRecurringRideBodyRecurringDaysItemMax),
+    )
+    .min(1)
+    .describe("Days of week to repeat (0=Sun, 1=Mon, ..., 6=Sat)"),
+});
+
+/**
+ * @summary Get a recurring group and its rides
+ */
+export const GetRecurringGroupParams = zod.object({
+  groupId: zod.coerce.number(),
+});
+
+export const GetRecurringGroupResponse = zod.object({
+  group: zod.object({
+    id: zod.number(),
+    driverName: zod.string(),
+    driverContact: zod.string(),
+    vehicleDescription: zod.string(),
+    totalSeats: zod.number(),
+    departureTime: zod.string(),
+    pickupIntersection: zod.string(),
+    destination: zod.string(),
+    pricePerPerson: zod.number(),
+    notes: zod.string().nullish(),
+    recurringDays: zod.array(zod.number()),
+    createdAt: zod.string(),
+  }),
+  rides: zod.array(
+    zod.object({
+      id: zod.number(),
+      driverName: zod.string(),
+      driverContact: zod.string(),
+      vehicleDescription: zod.string(),
+      totalSeats: zod.number(),
+      availableSeats: zod.number(),
+      departureDate: zod.string(),
+      departureTime: zod.string(),
+      pickupIntersection: zod.string(),
+      destination: zod.string(),
+      pricePerPerson: zod.number(),
+      notes: zod.string().nullish(),
+      status: zod.enum([
+        "open",
+        "full",
+        "in_progress",
+        "completed",
+        "cancelled",
+      ]),
+      recurringGroupId: zod.number().nullish(),
+      createdAt: zod.string(),
+    }),
+  ),
+  upcomingCount: zod.number(),
+  cancelledCount: zod.number(),
+});
+
+/**
+ * @summary Cancel all future rides in a recurring group
+ */
+export const CancelRecurringGroupParams = zod.object({
+  groupId: zod.coerce.number(),
+});
+
+export const CancelRecurringGroupResponse = zod.object({
+  cancelledCount: zod.number(),
+});
+
+/**
+ * @summary List all recurring groups for a driver
+ */
+export const ListDriverRecurringGroupsQueryParams = zod.object({
+  contact: zod.coerce.string(),
+});
+
+export const ListDriverRecurringGroupsResponseItem = zod.object({
+  group: zod.object({
+    id: zod.number(),
+    driverName: zod.string(),
+    driverContact: zod.string(),
+    vehicleDescription: zod.string(),
+    totalSeats: zod.number(),
+    departureTime: zod.string(),
+    pickupIntersection: zod.string(),
+    destination: zod.string(),
+    pricePerPerson: zod.number(),
+    notes: zod.string().nullish(),
+    recurringDays: zod.array(zod.number()),
+    createdAt: zod.string(),
+  }),
+  rides: zod.array(
+    zod.object({
+      id: zod.number(),
+      driverName: zod.string(),
+      driverContact: zod.string(),
+      vehicleDescription: zod.string(),
+      totalSeats: zod.number(),
+      availableSeats: zod.number(),
+      departureDate: zod.string(),
+      departureTime: zod.string(),
+      pickupIntersection: zod.string(),
+      destination: zod.string(),
+      pricePerPerson: zod.number(),
+      notes: zod.string().nullish(),
+      status: zod.enum([
+        "open",
+        "full",
+        "in_progress",
+        "completed",
+        "cancelled",
+      ]),
+      recurringGroupId: zod.number().nullish(),
+      createdAt: zod.string(),
+    }),
+  ),
+  upcomingCount: zod.number(),
+  cancelledCount: zod.number(),
+});
+export const ListDriverRecurringGroupsResponse = zod.array(
+  ListDriverRecurringGroupsResponseItem,
+);
 
 /**
  * @summary Get a driver's public profile with completed rides and reviews
